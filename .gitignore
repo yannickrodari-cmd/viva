@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+.venv/
+venv/
+.env
+
+# User profiles (personal data)
+profiles/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini

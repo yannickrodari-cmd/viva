@@ -1,0 +1,1976 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Viva Brew Onboarding</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FAFAF8',
+            terracotta: {
+              50: '#FDF4F0',
+              100: '#FAE5DC',
+              200: '#F4C9B5',
+              300: '#ECA98C',
+              400: '#E08462',
+              500: '#D4603A',
+              600: '#B84E2E',
+              700: '#943D24',
+            },
+            sage: {
+              50: '#F2F5F0',
+              100: '#E2EAD9',
+              200: '#C3D5B2',
+              300: '#9FBD87',
+              400: '#7BA45D',
+              500: '#5E8A3F',
+              600: '#4A6E31',
+              700: '#375224',
+            },
+            oat: '#F5F0E8',
+            sand: '#E8E0D0',
+          },
+          fontFamily: {
+            serif: ['"DM Serif Display"', 'Georgia', 'serif'],
+            sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
+          },
+          borderRadius: {
+            '2xl': '16px',
+            '3xl': '24px',
+          },
+        }
+      }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script>window.react = window.React;</script>
+  <script src="https://unpkg.com/lucide-react@0.378.0/dist/umd/lucide-react.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #E8E0D0;
+      font-family: 'DM Sans', system-ui, sans-serif;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #root {
+      width: 100%;
+      max-width: 390px;
+      min-height: 100dvh;
+      background: #FAFAF8;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    @media (min-width: 390px) {
+      #root {
+        box-shadow: 0 0 60px rgba(0,0,0,0.15);
+      }
+    }
+    .screen-enter {
+      animation: slideUp 0.3s ease-out forwards;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .swipe-card {
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+    }
+    .swipe-card:active { cursor: grabbing; }
+    .pill-chip {
+      transition: all 0.15s ease;
+    }
+    .goal-card {
+      transition: all 0.15s ease;
+    }
+    .checkmark-circle {
+      stroke-dasharray: 166;
+      stroke-dashoffset: 166;
+      animation: strokeDraw 0.6s ease-out 0.3s forwards;
+    }
+    .checkmark-check {
+      stroke-dasharray: 48;
+      stroke-dashoffset: 48;
+      animation: strokeDraw 0.4s ease-out 0.9s forwards;
+    }
+    @keyframes strokeDraw {
+      to { stroke-dashoffset: 0; }
+    }
+    .progress-fill {
+      transition: width 0.4s ease-out;
+    }
+    .toast {
+      animation: toastIn 0.2s ease-out, toastOut 0.2s ease-in 2s forwards;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes toastOut {
+      to { opacity: 0; transform: translateY(-8px); }
+    }
+    .vibe-check {
+      animation: vibeIn 0.4s ease-out forwards;
+    }
+    @keyframes vibeIn {
+      from { opacity: 0; transform: scale(0.85); }
+      to { opacity: 1; transform: scale(1); }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useReducer, useRef, useEffect, useCallback } = React;
+    const L = LucideReact;
+
+    // ─── Constants ───────────────────────────────────────────────────────────
+
+    const GOALS = [
+      { id: 'sleep:quality', label: 'Sleep Quality', icon: 'Moon' },
+      { id: 'stress_management', label: 'Stress Management', icon: 'Wind' },
+      { id: 'mental_performance', label: 'Mental Performance', icon: 'Brain' },
+      { id: 'sport_performance', label: 'Sport Performance', icon: 'Zap' },
+      { id: 'weight_management', label: 'Weight Management', icon: 'Scale' },
+    ];
+
+    // ─── Moment multi-select (screen 4) ──────────────────────────────────────
+    const MOMENT_NEEDS = [
+      { value: 'active_energetic', label: 'Energy boost', icon: '🔥', color: '#F97316', bg: '#FFF7ED', question: 'When would you need energy the most?' },
+      { value: 'mental_focus', label: 'Mental focus', icon: '💡', color: '#3B82F6', bg: '#EFF6FF', question: 'When is it for you the most important moment to be focused?' },
+      { value: 'mood_vibes', label: 'Good mood', icon: '🌟', color: '#EC4899', bg: '#FDF2F8', question: 'When do you need to be in your best mood?' },
+      { value: 'relaxation', label: 'Relaxation', icon: '🕊️', color: '#5E8A3F', bg: '#F0FDF4', question: 'When would you like to feel relaxed?' },
+    ];
+    const MOMENTS = [
+      { id: 'morning',  label: 'Morning',  emoji: '🌄' },
+      { id: 'afternoon', label: 'Afternoon', emoji: '🌤️' },
+      { id: 'evening',  label: 'Evening',  emoji: '🌙' },
+      { id: 'weekend', label: 'Weekend', emoji: '🍃' },
+    ];
+
+    const DIETARY = {
+      diets: ['Halal', 'Kosher', 'Vegan', 'Low Carb'],
+      health: ['Pregnant', 'Lactating', 'Diabetes', 'Caffeine Sensitivity'],
+      sensitivities: ['Lactose', 'Nuts', 'Soy'],
+    };
+
+    const CHECKLIST_STEPS = [
+      'Analysing your goals',
+      'Mapping lifestyle signals',
+      'Selecting active compounds',
+      'Crafting your unique formula',
+    ];
+
+    // ─── Initial state ────────────────────────────────────────────────────────
+    const initState = {
+      currentScreen: 1,
+      goals: [],
+      coffee: {},
+      coffeeBenefits: {},
+      moments: { morning: [], afternoon: [], evening: [], weekend: [] },
+      dietary: { diets: [], health: [], sensitivities: [] },
+      anythingElse: '',
+      name: '',
+      email: '',
+      activity: { weekday: '', lifestyle: '' },
+      biometrics: { age: '', gender: '', heightCm: '', heightFt: '', heightIn: '', weightKg: '', weightLbs: '', unitHeight: 'cm', unitWeight: 'kg' },
+      calendarAccess: null,
+      wearableConnected: false,
+      profileJSON: null,
+      engineResult: null,
+      checkinOpen: false,
+      selectedBeverage: null,
+    };
+
+    function reducer(state, action) {
+      switch (action.type) {
+        case 'GO_TO': return { ...state, currentScreen: action.screen };
+        case 'TOGGLE_GOAL': {
+          const has = state.goals.includes(action.id);
+          return { ...state, goals: has ? state.goals.filter(g => g !== action.id) : [...state.goals, action.id] };
+        }
+        case 'SET_COFFEE': return { ...state, coffee: { ...state.coffee, [action.key]: action.value } };
+        case 'TOGGLE_COFFEE_BENEFIT': {
+          const cur = state.coffeeBenefits[action.timeSlot] || [];
+          const has = cur.includes(action.benefit);
+          return { ...state, coffeeBenefits: { ...state.coffeeBenefits, [action.timeSlot]: has ? cur.filter(x => x !== action.benefit) : [...cur, action.benefit] } };
+        }
+        case 'TOGGLE_MOMENT': {
+          const cur = state.moments[action.moment];
+          const has = cur.includes(action.need);
+          return { ...state, moments: { ...state.moments, [action.moment]: has ? cur.filter(x => x !== action.need) : [...cur, action.need] } };
+        }
+        case 'TOGGLE_DIETARY': {
+          const cat = action.category;
+          const cur = state.dietary[cat];
+          const has = cur.includes(action.id);
+          return { ...state, dietary: { ...state.dietary, [cat]: has ? cur.filter(x => x !== action.id) : [...cur, action.id] } };
+        }
+        case 'SET_ANYTHING_ELSE': return { ...state, anythingElse: action.value };
+        case 'SET_NAME': return { ...state, name: action.value };
+        case 'SET_EMAIL': return { ...state, email: action.value };
+        case 'SET_ACTIVITY': return { ...state, activity: { ...state.activity, [action.key]: action.value } };
+        case 'SET_BIO': return { ...state, biometrics: { ...state.biometrics, [action.key]: action.value } };
+        case 'SET_CALENDAR': return { ...state, calendarAccess: action.value };
+        case 'SET_WEARABLE': return { ...state, wearableConnected: action.value };
+        case 'SET_PROFILE_JSON': return { ...state, profileJSON: action.value };
+        case 'SET_ENGINE_RESULT': return { ...state, engineResult: action.value };
+        case 'SET_CHECKIN_OPEN': return { ...state, checkinOpen: action.value };
+        case 'SET_BEVERAGE': return { ...state, selectedBeverage: action.value };
+        default: return state;
+      }
+    }
+
+    // ─── Helpers ──────────────────────────────────────────────────────────────
+    function Icon({ name, ...props }) {
+      const Comp = L[name];
+      return Comp ? <Comp {...props} /> : null;
+    }
+
+    function ProgressBar({ current, total = 11 }) {
+      const pct = ((current - 1) / (total - 1)) * 100;
+      return (
+        <div className="w-full h-1 bg-sand fixed bottom-0 left-0 right-0 z-50" style={{ maxWidth: 390, margin: '0 auto' }}>
+          <div className="h-full bg-terracotta-500 progress-fill rounded-full" style={{ width: `${pct}%` }} />
+        </div>
+      );
+    }
+
+    function BackButton({ onBack }) {
+      return (
+        <button onClick={onBack} className="absolute top-4 left-4 z-10 w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center text-stone-500 hover:bg-oat transition-colors">
+          <L.ChevronLeft size={20} />
+        </button>
+      );
+    }
+
+    function NextButton({ onClick, disabled, label = 'Next', className = '' }) {
+      return (
+        <button
+          onClick={onClick}
+          disabled={disabled}
+          className={`w-full py-4 rounded-2xl font-semibold text-base transition-all ${disabled ? 'bg-sand text-stone-400 cursor-not-allowed' : 'bg-terracotta-500 text-white shadow-md hover:bg-terracotta-600 active:scale-98'} ${className}`}
+        >
+          {label}
+        </button>
+      );
+    }
+
+    function MicButton({ onResult, className = '' }) {
+      const [isListening, setIsListening] = useState(false);
+      const recognitionRef = useRef(null);
+      const onResultRef = useRef(onResult);
+      onResultRef.current = onResult;
+
+      useEffect(() => {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) return;
+        const rec = new SR();
+        rec.continuous = false;
+        rec.interimResults = false;
+        rec.onstart = () => setIsListening(true);
+        rec.onend = () => setIsListening(false);
+        rec.onerror = () => setIsListening(false);
+        rec.onresult = (e) => {
+          const transcript = Array.from(e.results).map(r => r[0].transcript).join(' ');
+          onResultRef.current(transcript);
+        };
+        recognitionRef.current = rec;
+        return () => rec.abort();
+      }, []);
+
+      if (!recognitionRef.current && typeof window !== 'undefined' && !(window.SpeechRecognition || window.webkitSpeechRecognition)) return null;
+
+      const toggle = () => {
+        if (!recognitionRef.current) return;
+        isListening ? recognitionRef.current.abort() : recognitionRef.current.start();
+      };
+
+      return (
+        <button
+          onClick={toggle}
+          type="button"
+          title={isListening ? 'Stop recording' : 'Dictate'}
+          className={`flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center transition-all ${
+            isListening
+              ? 'bg-terracotta-500 shadow-sm animate-pulse'
+              : 'bg-oat border border-sand hover:bg-sand'
+          } ${className}`}
+        >
+          <L.Mic size={16} color={isListening ? 'white' : '#78716C'} />
+        </button>
+      );
+    }
+
+    function ScreenWrapper({ children, screen, onBack, showBack = true, className = '' }) {
+      return (
+        <div className={`flex flex-col flex-1 min-h-dvh bg-cream screen-enter ${className}`}>
+          {showBack && onBack && <BackButton onBack={onBack} />}
+          <div className="flex-1 flex flex-col pb-8">
+            {children}
+          </div>
+          <div className="h-1" /> {/* spacer for progress bar */}
+        </div>
+      );
+    }
+
+      
+
+    // ─── Screen 1: Splash ─────────────────────────────────────────────────────
+    function SplashScreen({ onNext }) {
+      return (
+        <div className="flex-1 flex flex-col min-h-dvh screen-enter" style={{ background: 'linear-gradient(160deg, #F5F0E8 0%, #EDE5D4 40%, #E8DDD0 70%, #F0EAE0 100%)' }}>
+          {/* Decorative blobs */}
+          <div className="absolute top-0 right-0 w-64 h-64 rounded-full opacity-30" style={{ background: 'radial-gradient(circle, #E08462 0%, transparent 70%)', transform: 'translate(30%, -30%)' }} />
+          <div className="absolute bottom-32 left-0 w-48 h-48 rounded-full opacity-20" style={{ background: 'radial-gradient(circle, #7BA45D 0%, transparent 70%)', transform: 'translate(-30%, 0)' }} />
+          <div className="absolute top-1/3 left-8 w-32 h-32 rounded-full opacity-15" style={{ background: 'radial-gradient(circle, #D4603A 0%, transparent 70%)' }} />
+
+          <div className="flex-1 flex flex-col items-center justify-center px-8 pt-20 pb-12 relative z-10">
+            {/* Logo mark */}
+            <div className="w-20 h-20 rounded-3xl mb-6 flex items-center justify-center shadow-lg" style={{ background: 'linear-gradient(135deg, #D4603A, #B84E2E)' }}>
+              <L.Coffee size={36} color="white" />
+            </div>
+
+            <h1 className="font-serif text-5xl text-stone-800 mb-2 tracking-tight text-center leading-tight">Viva Brew</h1>
+            <div className="mx-auto text-center mb-10 max-w-xs">
+              <p className="font-medium text-sm text-terracotta-600 tracking-widest uppercase">The wellness coffee that brings you to life!</p>
+              <p className="mt-3 text-stone-700 text-lg leading-relaxed">
+                Created from your profile and tailored to your goals, preferences and lifestyle.  
+              </p>
+            </div>
+          </div>
+
+          <div className="px-6 pb-safe-bottom pb-10">
+            <button
+              onClick={onNext}
+              className="w-full py-4 rounded-2xl bg-terracotta-500 text-white font-semibold text-base shadow-lg hover:bg-terracotta-600 active:scale-95 transition-all"
+            >
+              Get Started
+            </button>
+            <p className="text-center text-xs text-stone-400 mt-4">Takes less than 5 min</p>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Screen 2: Popup ──────────────────────────────────────────────────────
+    function PopupScreen({ onNext }) {
+      return (
+        <div className="flex-1 flex flex-col min-h-dvh screen-enter items-center justify-center px-6" style={{ background: 'linear-gradient(160deg, #F5F0E8 0%, #EDE5D4 40%, #E8DDD0 70%, #F0EAE0 100%)' }}>
+          <div className="w-full max-w-sm bg-white rounded-3xl shadow-xl p-8 flex flex-col items-center text-center">
+            <div className="w-16 h-16 rounded-2xl mb-5 flex items-center justify-center shadow-md" style={{ background: 'linear-gradient(135deg, #D4603A, #B84E2E)' }}>
+              <L.Coffee size={28} color="white" />
+            </div>
+            <h2 className="font-serif text-2xl text-stone-800 leading-tight mb-4">Your profile matters</h2>
+            <p className="text-stone-600 text-sm leading-relaxed mb-4">
+              Viva Brew requires a detailed user profile to ensure that our recipes matches you perfectly and help you reach your goals.
+            </p>
+            <p className="text-stone-500 text-sm leading-relaxed mb-8">
+              We will build your profile together in the next steps.
+            </p>
+            <button
+              onClick={onNext}
+              className="w-full py-4 rounded-2xl bg-terracotta-500 text-white font-semibold text-base shadow-md hover:bg-terracotta-600 active:scale-95 transition-all"
+            >
+              Let's go
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Screen 3: Goals ──────────────────────────────────────────────────────
+    function GoalsScreen({ goals, onToggle, onNext, onBack }) {
+      return (
+        <ScreenWrapper screen={2} onBack={onBack}>
+          <div className="pt-16 px-6">
+            <p className="text-xs font-semibold text-terracotta-500 uppercase tracking-widest mb-2">Step 1 of 8</p>
+            <h2 className="font-serif text-3xl text-stone-800 leading-tight mb-2">What are your wellbeing goals?</h2>
+            <p className="text-stone-500 text-sm mb-7">Select all that apply</p>
+
+            <div className="grid grid-cols-2 gap-3 mb-8">
+              {GOALS.map(g => {
+                const selected = goals.includes(g.id);
+                return (
+                  <button
+                    key={g.id}
+                    onClick={() => onToggle(g.id)}
+                    className={`goal-card rounded-2xl p-4 text-left border-2 flex flex-col gap-2 ${selected ? 'border-terracotta-400 bg-terracotta-50' : 'border-sand bg-white'} shadow-sm`}
+                  >
+                    <div className={`w-9 h-9 rounded-xl flex items-center justify-center ${selected ? 'bg-terracotta-500' : 'bg-oat'}`}>
+                      <Icon name={g.icon} size={18} color={selected ? 'white' : '#78716C'} />
+                    </div>
+                    <span className={`text-sm font-medium leading-tight ${selected ? 'text-terracotta-700' : 'text-stone-700'}`}>{g.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <NextButton onClick={onNext} disabled={goals.length === 0} label={`Continue (${goals.length} selected)`} />
+          </div>
+        </ScreenWrapper>
+      );
+    }
+
+    // ─── Screen 4: Coffee Preferences (Time of Day first) ────────────────────
+    const COFFEE_SUGGESTIONS = {
+      'Type': ['long', 'short'],
+      'Temperature': ['hot', 'iced', 'cold'],
+      'Customization': ['black', 'milk', 'soy milk', 'oat milk', 'functional', 'sweet', 'unsweetened', 'flavoured'],
+      'Time of Day': ['morning', 'after lunch', 'afterwork', 'at work', 'during the day', 'weekends'],
+    };
+    const TIME_SLOTS = COFFEE_SUGGESTIONS['Time of Day'];
+    const COFFEE_EXTRA_SUGGESTIONS = {
+      'Type': COFFEE_SUGGESTIONS['Type'],
+      'Temperature': COFFEE_SUGGESTIONS['Temperature'],
+      'Customization': COFFEE_SUGGESTIONS['Customization'],
+    };
+
+    function CoffeePreferencesScreen({ coffee, coffeeBenefits, onSwipe, onToggleBenefit, onNext, onBack }) {
+      const [selectedTimes, setSelectedTimes] = useState([]);
+      const [validatedTimes, setValidatedTimes] = useState({});
+
+      const toggleTime = (time) => {
+        setSelectedTimes(prev =>
+          prev.includes(time) ? prev.filter(t => t !== time) : [...prev, time]
+        );
+      };
+
+      const appendSuggestion = (time, suggestion) => {
+        const current = coffee[time] || '';
+        const newVal = current ? current + ', ' + suggestion : suggestion;
+        onSwipe(time, newVal);
+      };
+
+      const validate = (time) => {
+        setValidatedTimes(prev => ({ ...prev, [time]: true }));
+      };
+
+      const edit = (time) => {
+        setValidatedTimes(prev => ({ ...prev, [time]: false }));
+      };
+
+      return (
+        <ScreenWrapper screen={4} onBack={onBack}>
+          <div className="pt-16 px-6 pb-6 overflow-y-auto">
+            <p className="text-xs font-semibold text-terracotta-500 uppercase tracking-widest mb-2">Step 2 of 8</p>
+            <h2 className="font-serif text-2xl text-stone-800 leading-tight mb-4">How do you enjoy your coffees during the day?</h2>
+
+            {/* Time of Day selectors */}
+            <p className="text-xs font-semibold text-stone-500 tracking-widest mb-2">When do you enjoy your coffees?</p>
+            <div className="flex flex-wrap gap-2 mb-6">
+              {TIME_SLOTS.map(time => {
+                const selected = selectedTimes.includes(time);
+                return (
+                  <button
+                    key={time}
+                    onClick={() => toggleTime(time)}
+                    className={`px-4 py-2 rounded-full text-sm font-medium border-2 transition-all ${
+                      selected
+                        ? 'bg-terracotta-500 border-terracotta-500 text-white shadow-sm'
+                        : 'bg-white border-sand text-stone-600 hover:border-terracotta-300'
+                    }`}
+                  >
+                    {time}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Per-time sections */}
+            <div className="space-y-3 mb-6">
+              {selectedTimes.map(time => {
+                const isValidated = validatedTimes[time];
+                const text = coffee[time] || '';
+
+                if (isValidated) {
+                  return (
+                    <div key={time} className="bg-white rounded-2xl border-2 border-sage-200 p-4">
+                      <div className="flex items-start gap-3 mb-2">
+                        <div className="flex-1 min-w-0">
+                          <p className="text-xs font-semibold text-terracotta-500 uppercase tracking-widest mb-1 capitalize">{time}</p>
+                          {text
+                            ? <p className="text-sm text-stone-700 leading-relaxed">{text}</p>
+                            : <p className="text-sm text-stone-400 italic">Nothing specified</p>
+                          }
+                        </div>
+                        <button
+                          onClick={() => edit(time)}
+                          className="flex-shrink-0 flex items-center gap-1 text-xs text-stone-400 hover:text-terracotta-500 transition-colors mt-0.5"
+                        >
+                          <L.Pencil size={12} />
+                          Edit
+                        </button>
+                      </div>
+                      {(coffeeBenefits[time] || []).length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 pt-2 border-t border-sand/50">
+                          {(coffeeBenefits[time] || []).map(bv => {
+                            const bn = MOMENT_NEEDS.find(x => x.value === bv);
+                            return bn ? (
+                              <span key={bv} className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ background: bn.color + '18', color: bn.color }}>
+                                {bn.icon} {bn.label}
+                              </span>
+                            ) : null;
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                }
+
+                return (
+                  <div key={time} className="bg-white rounded-2xl border-2 border-terracotta-100 shadow-sm p-4">
+                    <p className="text-sm font-semibold text-terracotta-600 mb-2 capitalize">{time}</p>
+                    <div className="flex gap-2 items-start mb-3">
+                      <textarea
+                        value={text}
+                        onChange={e => onSwipe(time, e.target.value)}
+                        placeholder="How do you enjoy your coffee?"
+                        className="flex-1 px-3 py-2 rounded-xl border border-sand bg-cream text-stone-700 text-sm resize-none focus:outline-none focus:border-terracotta-300 transition-colors"
+                        rows="2"
+                      />
+                      <MicButton onResult={t => onSwipe(time, text ? text + ' ' + t : t)} />
+                    </div>
+                    <div className="space-y-2 mb-3">
+                      {Object.entries(COFFEE_EXTRA_SUGGESTIONS).map(([category, suggestions]) => (
+                        <div key={category}>
+                          <p className="text-xs font-semibold text-stone-400 uppercase tracking-widest mb-1.5">{category}</p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {suggestions.map(s => (
+                              <button
+                                key={s}
+                                onClick={() => appendSuggestion(time, s)}
+                                className="px-2.5 py-1 rounded-full bg-oat border border-sand text-xs font-medium text-stone-600 hover:border-terracotta-300 hover:bg-terracotta-50 transition-all"
+                              >
+                                {s}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="border-t border-sand/50 pt-3 mb-3">
+                      <p className="text-xs font-semibold text-stone-400 uppercase tracking-widest mb-2">What benefits are you looking for {{ morning: 'in the morning', 'after lunch': 'after lunch', afterwork: 'after work', 'at work': 'at work', 'during the day': 'during the day', weekends: 'on weekends' }[time] || `for ${time}`}?</p>
+                      <div className="flex flex-wrap gap-2">
+                        {MOMENT_NEEDS.map(n => {
+                          const sel = (coffeeBenefits[time] || []).includes(n.value);
+                          return (
+                            <button
+                              key={n.value}
+                              onClick={() => onToggleBenefit(time, n.value)}
+                              className="pill-chip flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-medium border-2 transition-all"
+                              style={sel
+                                ? { background: n.color, borderColor: n.color, color: 'white' }
+                                : { background: 'white', borderColor: '#E8E0D0', color: '#57534e' }}
+                            >
+                              <span>{n.icon}</span>
+                              <span>{n.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => validate(time)}
+                      className="w-full py-2.5 rounded-xl bg-terracotta-500 text-white text-sm font-semibold hover:bg-terracotta-600 active:scale-98 transition-all"
+                    >
+                      Validate
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+
+            <NextButton onClick={onNext} label="Continue" />
+          </div>
+        </ScreenWrapper>
+      );
+    }
+
+    // ─── Screen 5: Benefits (time first, then benefit) ───────────────────────
+    function MomentsScreen({ moments, onToggle, onNext, onBack }) {
+      const [expandedMoments, setExpandedMoments] = useState([]);
+      const totalSelected = Object.values(moments).reduce((sum, arr) => sum + arr.length, 0);
+
+      const toggleExpand = (momentId) => {
+        setExpandedMoments(prev =>
+          prev.includes(momentId) ? prev.filter(m => m !== momentId) : [...prev, momentId]
+        );
+      };
+
+      return (
+        <ScreenWrapper screen={5} onBack={onBack}>
+          <div className="pt-16 px-6">
+            <p className="text-xs font-semibold text-terracotta-500 uppercase tracking-widest mb-2">Step 3 of 9</p>
+            <h2 className="font-serif text-3xl text-stone-800 leading-tight mb-2">Which benefits do you expect in your coffee?</h2>
+            <p className="text-stone-500 text-sm mb-7">Select when and what you'd like to feel</p>
+
+            {/* Moments as expandable cards */}
+            <div className="space-y-3 mb-8">
+              {MOMENTS.map(m => {
+                const isExpanded = expandedMoments.includes(m.id);
+                const selectedNeeds = moments[m.id];
+                return (
+                  <div key={m.id} className="bg-white rounded-2xl border-2 border-sand shadow-sm overflow-hidden">
+                    <button
+                      onClick={() => toggleExpand(m.id)}
+                      className="w-full p-4 flex items-center gap-3 text-left hover:bg-oat transition-colors"
+                    >
+                      <span className="text-2xl">{m.emoji}</span>
+                      <span className="text-base font-semibold text-stone-700 flex-1">{m.label}</span>
+                      {selectedNeeds.length > 0 && (
+                        <span className="text-xs text-terracotta-500 font-semibold">{selectedNeeds.length} selected</span>
+                      )}
+                      <L.ChevronDown
+                        size={18}
+                        color="#A8A29E"
+                        style={{ transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' }}
+                      />
+                    </button>
+
+                    {isExpanded && (
+                      <div className="px-4 pb-4 border-t border-sand pt-3">
+                        <p className="text-xs text-stone-400 mb-3">Select the benefits you want at this time</p>
+                        <div className="flex flex-wrap gap-2">
+                          {MOMENT_NEEDS.map(n => {
+                            const sel = selectedNeeds.includes(n.value);
+                            return (
+                              <button
+                                key={n.value}
+                                onClick={() => onToggle(m.id, n.value)}
+                                className="pill-chip flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-medium border-2 transition-all"
+                                style={sel
+                                  ? { background: n.color, borderColor: n.color, color: 'white' }
+                                  : { background: 'white', borderColor: '#E8E0D0', color: '#57534e' }}
+                              >
+                                <span>{n.icon}</span>
+                                <span>{n.label}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            <NextButton
+              onClick={onNext}
+              disabled={totalSelected === 0}
+              label={totalSelected > 0 ? `Continue (${totalSelected} selected)` : 'Select at least one'}
+            />
+          </div>
+        </ScreenWrapper>
+      );
+    }
+
+    // ─── Screen 6: Dietary + Other ────────────────────────────────────────────
+    function AnythingElseScreen({ dietary, onToggle, other, onOther, onNext, onBack }) {
+      const ChipGroup = ({ title, items, category }) => (
+        <div className="mb-5">
+          <p className="text-xs font-semibold text-stone-500 uppercase tracking-widest mb-3">{title}</p>
+          <div className="flex flex-wrap gap-2">
+            {items.map(item => {
+              const id = item.toLowerCase().replace(/\s+/g, '_');
+              const sel = dietary[category].includes(id);
+              return (
+                <button
+                  key={id}
+                  onClick={() => onToggle(category, id)}
+                  className={`pill-chip px-4 py-2 rounded-full text-sm font-medium border-2 transition-all ${sel ? 'bg-terracotta-500 border-terracotta-500 text-white' : 'bg-white border-sand text-stone-600 hover:border-terracotta-300'}`}
+                >
+                  {item}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      );
+
+      return (
+        <ScreenWrapper screen={6} onBack={onBack}>
+          <div className="pt-16 px-6 pb-4">
+            <p className="text-xs font-semibold text-terracotta-500 uppercase tracking-widest mb-2">Step 3 of 8</p>
+            <h2 className="font-serif text-3xl text-stone-800 leading-tight mb-1">Anything else we need to respect?</h2>
+            <p className="text-stone-500 text-sm mb-7">Skip if none apply</p>
+
+            <ChipGroup title="Dietary Preferences" items={DIETARY.diets} category="diets" />
+            <ChipGroup title="Allergens & Intolerances" items={DIETARY.sensitivities} category="sensitivities" />
+            <ChipGroup title="Health Considerations" items={DIETARY.health} category="health" />
+
+            <div className="mb-7">
+              <p className="text-xs font-semibold text-stone-500 uppercase tracking-widest mb-3">Other</p>
+              <div className="flex gap-2 items-start">
+                <textarea
+                  value={other}
+                  onChange={e => onOther(e.target.value)}
+                  placeholder="Anything else you'd like us to know..."
+                  className="flex-1 px-4 py-3 rounded-2xl border-2 border-sand bg-white text-stone-700 text-sm resize-none focus:outline-none focus:border-terracotta-300 focus:ring-1 focus:ring-terracotta-200"
+                  rows="3"
+                />
+                <MicButton onResult={t => onOther(other ? other + ' ' + t : t)} />
+              </div>
+            </div>
+
+            <div className="flex items-center gap-4">
+              <button onClick={onNext} className="flex-shrink-0 text-stone-500 text-sm font-medium underline underline-offset-2 hover:text-stone-700">
+                Skip
+              </button>
+              <NextButton onClick={onNext} label="Next" />
+            </div>
+          </div>
+        </ScreenWrapper>
+      );
+    }
+
+    // ─── Screen 10: Name + Email ──────────────────────────────────────────────
+    function NameEmailScreen({ name, email, onName, onEmail, onNext, onBack }) {
+      const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+      return (
+        <ScreenWrapper screen={10} onBack={onBack}>
+          <div className="pt-16 px-6 flex flex-col flex-1">
+            <p className="text-xs font-semibold text-terracotta-500 uppercase tracking-widest mb-2">Step 7 of 8</p>
+            <h2 className="font-serif text-3xl text-stone-800 leading-tight mb-2">Almost there!</h2>
+            <p className="text-stone-500 text-sm mb-10">We'll send your blend results here</p>
+
+            <div className="mb-7">
+              <label className="text-xs font-semibold text-stone-500 uppercase tracking-wider">Your name</label>
+              <div className="flex gap-2 items-center mt-2">
+                <input
+                  type="text"
+                  value={name}
+                  onChange={e => onName(e.target.value)}
+                  placeholder="Your first name"
+                  className="flex-1 text-lg text-stone-800 bg-transparent border-b-2 border-sand focus:border-terracotta-400 outline-none py-3 placeholder:text-stone-300 transition-colors"
+                  autoComplete="given-name"
+                />
+              </div>
+            </div>
+
+            <div className="mb-2">
+              <label className="text-xs font-semibold text-stone-500 uppercase tracking-wider">Email address</label>
+              <input
+                type="email"
+                value={email}
+                onChange={e => onEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="block w-full mt-2 text-lg text-stone-800 bg-transparent border-b-2 border-sand focus:border-terracotta-400 outline-none py-3 placeholder:text-stone-300 transition-colors"
+                autoComplete="email"
+              />
+              {email && !isValidEmail && (
+                <p className="text-red-400 text-xs mt-2">Please enter a valid email address</p>
+              )}
+              {email && isValidEmail && (
+                <p className="text-sage-500 text-xs mt-2 flex items-center gap-1">
+                  <L.Check size={12} /> Looks good!
+                </p>
+              )}
+            </div>
+
+            <div className="mt-auto">
+              <NextButton onClick={onNext} disabled={!isValidEmail} />
+            </div>
+          </div>
+        </ScreenWrapper>
+      );
+    }
+
+    // ─── Screen 7: Biometrics ─────────────────────────────────────────────────
+    function BiometricsScreen({ bio, onBio, onNext, onBack, showToast }) {
+      const genders = ['Male', 'Female', 'Non-binary', 'Prefer not to say'];
+      return (
+        <ScreenWrapper screen={7} onBack={onBack}>
+          <div className="pt-16 px-6">
+            <p className="text-xs font-semibold text-terracotta-500 uppercase tracking-widest mb-2">Step 4 of 8</p>
+            <h2 className="font-serif text-3xl text-stone-800 leading-tight mb-1">Your Biometrics</h2>
+            <p className="text-stone-500 text-sm mb-6">...are necessary to determine your specific needs.</p>
+
+            {/* Wearable connect */}
+            <button
+              onClick={showToast}
+              className="w-full mb-3 p-4 rounded-2xl border-2 border-terracotta-200 bg-terracotta-50 flex items-center gap-3 hover:border-terracotta-400 hover:bg-terracotta-100 transition-colors shadow-sm"
+            >
+              <div className="flex gap-2">
+                <div className="w-9 h-9 rounded-xl bg-black flex items-center justify-center">
+                  <L.Watch size={18} color="white" />
+                </div>
+                <div className="w-9 h-9 rounded-xl bg-green-600 flex items-center justify-center">
+                  <L.Activity size={18} color="white" />
+                </div>
+              </div>
+              <div className="text-left flex-1">
+                <p className="text-sm font-semibold text-stone-800">Connect a wearable</p>
+                <p className="text-xs text-terracotta-600 font-medium">Apple Health · Google Fit</p>
+              </div>
+              <L.ChevronRight size={16} color="#D4603A" className="ml-auto" />
+            </button>
+            <p className="text-sm font-medium text-stone-600 mb-6 leading-relaxed">Syncing wearable data helps tune your coffee to your energy patterns, sleep, and recovery needs.</p>
+
+            {/* Age input */}
+            <div className="mb-5">
+              <label className="text-xs font-semibold text-stone-500 uppercase tracking-wider">Age</label>
+              <input
+                type="number"
+                value={bio.age}
+                onChange={e => onBio('age', e.target.value)}
+                placeholder="Enter your age"
+                min="0"
+                max="150"
+                className="block w-full mt-2 text-base text-stone-800 bg-transparent border-b-2 border-sand focus:border-terracotta-400 outline-none py-2.5 placeholder:text-stone-300 transition-colors"
+              />
+            </div>
+
+            {/* Gender */}
+            <div className="mb-5">
+              <label className="text-xs font-semibold text-stone-500 uppercase tracking-wider">Gender</label>
+              <div className="flex flex-wrap gap-2 mt-2">
+                {genders.map(g => (
+                  <button
+                    key={g}
+                    onClick={() => onBio('gender', g)}
+                    className={`px-3 py-2 rounded-full text-sm font-medium border-2 transition-all ${bio.gender === g ? 'bg-terracotta-500 border-terracotta-500 text-white' : 'bg-white border-sand text-stone-600 hover:border-terracotta-300'}`}
+                  >
+                    {g}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Height */}
+            <div className="mb-5">
+              <div className="flex items-center justify-between mb-2">
+                <label className="text-xs font-semibold text-stone-500 uppercase tracking-wider">Height</label>
+                <div className="flex rounded-full border-2 border-sand overflow-hidden text-xs font-semibold">
+                  {['cm', 'ft/in'].map(u => (
+                    <button key={u} onClick={() => onBio('unitHeight', u)} className={`px-3 py-1 transition-colors ${bio.unitHeight === u ? 'bg-terracotta-500 text-white' : 'bg-white text-stone-500'}`}>{u}</button>
+                  ))}
+                </div>
+              </div>
+              {bio.unitHeight === 'cm' ? (
+                <input type="number" value={bio.heightCm} onChange={e => onBio('heightCm', e.target.value)} placeholder="172" className="block w-full text-base text-stone-800 bg-transparent border-b-2 border-sand focus:border-terracotta-400 outline-none py-2.5 placeholder:text-stone-300" />
+              ) : (
+                <div className="flex gap-3">
+                  <input type="number" value={bio.heightFt} onChange={e => onBio('heightFt', e.target.value)} placeholder="5 ft" className="flex-1 text-base text-stone-800 bg-transparent border-b-2 border-sand focus:border-terracotta-400 outline-none py-2.5 placeholder:text-stone-300" />
+                  <input type="number" value={bio.heightIn} onChange={e => onBio('heightIn', e.target.value)} placeholder="8 in" className="flex-1 text-base text-stone-800 bg-transparent border-b-2 border-sand focus:border-terracotta-400 outline-none py-2.5 placeholder:text-stone-300" />
+                </div>
+              )}
+            </div>
+
+            {/* Weight */}
+            <div className="mb-2">
+              <div className="flex items-center justify-between mb-2">
+                <label className="text-xs font-semibold text-stone-500 uppercase tracking-wider">Weight</label>
+                <div className="flex rounded-full border-2 border-sand overflow-hidden text-xs font-semibold">
+                  {['kg', 'lbs'].map(u => (
+                    <button key={u} onClick={() => onBio('unitWeight', u)} className={`px-3 py-1 transition-colors ${bio.unitWeight === u ? 'bg-terracotta-500 text-white' : 'bg-white text-stone-500'}`}>{u}</button>
+                  ))}
+                </div>
+              </div>
+              <input type="number" value={bio.unitWeight === 'kg' ? bio.weightKg : bio.weightLbs} onChange={e => onBio(bio.unitWeight === 'kg' ? 'weightKg' : 'weightLbs', e.target.value)} placeholder={bio.unitWeight === 'kg' ? '68' : '150'} className="block w-full text-base text-stone-800 bg-transparent border-b-2 border-sand focus:border-terracotta-400 outline-none py-2.5 placeholder:text-stone-300" />
+            </div>
+            <p className="text-xs text-stone-400 mb-6">Height and weight let us personalize ingredient strength and serving size to your body for safer, more effective results.</p>
+
+            <NextButton onClick={onNext} label="Next" />
+          </div>
+        </ScreenWrapper>
+      );
+    }
+
+    // ─── Screen 8: Activity Profile ──────────────────────────────────────────
+    const WEEKDAY_SUGGESTIONS = ['office work', 'remote work', 'physical work', 'meetings', 'outside work', 'studying', 'home care'];
+    const LIFESTYLE_SUGGESTIONS = ['active', 'athlete', 'endurance sport', 'strength sport', 'creative activity', 'reading', 'housework', 'gardening', 'hiking', 'casual walk', 'self-care', 'indulgence'];
+
+    function ActivityScreen({ activity, onActivity, onNext, onBack }) {
+      const appendTo = (field, suggestion) => {
+        const current = activity[field] || '';
+        onActivity(field, current ? current + ', ' + suggestion : suggestion);
+      };
+
+      return (
+        <ScreenWrapper screen={8} onBack={onBack}>
+          <div className="pt-16 px-6 pb-6 overflow-y-auto">
+            <p className="text-xs font-semibold text-terracotta-500 uppercase tracking-widest mb-2">Step 5 of 8</p>
+            <h2 className="font-serif text-3xl text-stone-800 leading-tight mb-1">Your activity profile</h2>
+            <p className="text-stone-500 text-sm mb-6">...is necessary to determine the total energy you need during the day.</p>
+
+            {/* Weekday */}
+            <div className="mb-6">
+              <label className="text-xs font-semibold text-stone-500 uppercase tracking-wider mb-2 block">Describe your typical week day</label>
+              <div className="flex gap-2 items-start mb-3">
+                <textarea
+                  value={activity.weekday}
+                  onChange={e => onActivity('weekday', e.target.value)}
+                  placeholder="e.g. I work in an office from 9-5, mostly seated..."
+                  className="flex-1 px-4 py-3 rounded-2xl border-2 border-sand bg-white text-stone-700 text-sm resize-none focus:outline-none focus:border-terracotta-300 transition-colors"
+                  rows="3"
+                />
+                <MicButton onResult={t => onActivity('weekday', activity.weekday ? activity.weekday + ' ' + t : t)} />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {WEEKDAY_SUGGESTIONS.map(s => (
+                  <button
+                    key={s}
+                    onClick={() => appendTo('weekday', s)}
+                    className="px-3 py-1.5 rounded-full bg-oat border border-sand text-xs font-medium text-stone-600 hover:border-terracotta-300 hover:bg-terracotta-50 transition-all"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Lifestyle */}
+            <div className="mb-8">
+              <label className="text-xs font-semibold text-stone-500 uppercase tracking-wider mb-2 block">How would you describe your lifestyle</label>
+              <div className="flex gap-2 items-start mb-3">
+                <textarea
+                  value={activity.lifestyle}
+                  onChange={e => onActivity('lifestyle', e.target.value)}
+                  placeholder="e.g. moderately active, I go to the gym 3x a week..."
+                  className="flex-1 px-4 py-3 rounded-2xl border-2 border-sand bg-white text-stone-700 text-sm resize-none focus:outline-none focus:border-terracotta-300 transition-colors"
+                  rows="3"
+                />
+                <MicButton onResult={t => onActivity('lifestyle', activity.lifestyle ? activity.lifestyle + ' ' + t : t)} />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {LIFESTYLE_SUGGESTIONS.map(s => (
+                  <button
+                    key={s}
+                    onClick={() => appendTo('lifestyle', s)}
+                    className="px-3 py-1.5 rounded-full bg-oat border border-sand text-xs font-medium text-stone-600 hover:border-terracotta-300 hover:bg-terracotta-50 transition-all"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <NextButton onClick={onNext} label="Next" />
+          </div>
+        </ScreenWrapper>
+      );
+    }
+
+    // ─── Screen 9: Calendar ───────────────────────────────────────────────────
+    function CalendarScreen({ onChoice, onBack }) {
+      const options = [
+        {
+          icon: 'CalendarCheck',
+          label: 'Allow Calendar Access',
+          desc: 'Get tailored timing for meetings, workouts, and your daily rhythm',
+          value: true,
+          accent: true,
+        },
+        {
+          icon: 'SkipForward',
+          label: 'Skip for now',
+          desc: 'You can always enable this later in Settings',
+          value: false,
+          accent: false,
+        },
+      ];
+
+      return (
+        <ScreenWrapper screen={8} onBack={onBack}>
+          <div className="pt-16 px-6">
+            <p className="text-xs font-semibold text-terracotta-500 uppercase tracking-widest mb-2">Step 6 of 8</p>
+            <h2 className="font-serif text-3xl text-stone-800 leading-tight mb-2">Sync your calendar</h2>
+            <p className="text-stone-500 text-sm mb-8">We can help you be prepared for your next meeting or get ready for your evening sport session by timing your drink to your day.</p>
+
+            <div className="flex flex-col gap-4">
+              {options.map(opt => (
+                <button
+                  key={String(opt.value)}
+                  onClick={() => onChoice(opt.value)}
+                  className={`w-full p-5 rounded-2xl border-2 text-left flex items-start gap-4 transition-all hover:shadow-md ${opt.accent ? 'border-terracotta-300 bg-terracotta-50' : 'border-sand bg-white'}`}
+                >
+                  <div className={`w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 ${opt.accent ? 'bg-terracotta-500' : 'bg-oat'}`}>
+                    <Icon name={opt.icon} size={22} color={opt.accent ? 'white' : '#78716C'} />
+                  </div>
+                  <div>
+                    <p className={`font-semibold text-base mb-1 ${opt.accent ? 'text-terracotta-700' : 'text-stone-700'}`}>{opt.label}</p>
+                    <p className="text-sm text-stone-500 leading-snug">{opt.desc}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </ScreenWrapper>
+      );
+    }
+
+    // ─── Screen 11: Summary ───────────────────────────────────────────────────
+    function SummaryScreen({ state, dispatch, onBuild, onBack }) {
+      const { goals, coffee, coffeeBenefits, moments, dietary, anythingElse, name, email, biometrics, activity, calendarAccess } = state;
+      const goalLabels = GOALS.filter(g => goals.includes(g.id)).map(g => g.label);
+
+      const maskEmail = e => {
+        if (!e) return '—';
+        const [user, domain] = e.split('@');
+        return user.slice(0, 2) + '***@' + domain;
+      };
+
+      const Section = ({ title, screen, children }) => (
+        <div className="mb-5 bg-white rounded-2xl p-4 shadow-sm border border-sand/50">
+          <div className="flex items-center justify-between mb-3">
+            <p className="text-xs font-semibold text-stone-500 uppercase tracking-widest">{title}</p>
+            <button onClick={() => dispatch({ type: 'GO_TO', screen })} className="w-7 h-7 rounded-full bg-oat flex items-center justify-center hover:bg-sand transition-colors">
+              <L.Pencil size={12} color="#78716C" />
+            </button>
+          </div>
+          {children}
+        </div>
+      );
+
+      const coffeeEntries = Object.entries(coffee).filter(([, v]) => v);
+
+      return (
+        <ScreenWrapper screen={11} onBack={onBack}>
+          <div className="pt-16 px-6">
+            <p className="text-xs font-semibold text-terracotta-500 uppercase tracking-widest mb-2">Step 8 of 8</p>
+            <h2 className="font-serif text-3xl text-stone-800 leading-tight mb-6">Your Viva Brew Profile</h2>
+
+            <Section title="Goals" screen={3}>
+              <div className="flex flex-wrap gap-2">
+                {goalLabels.map(l => (
+                  <span key={l} className="px-3 py-1 bg-terracotta-50 text-terracotta-700 rounded-full text-xs font-medium border border-terracotta-200">{l}</span>
+                ))}
+              </div>
+            </Section>
+
+            <Section title="Coffee Preferences" screen={4}>
+              {coffeeEntries.length > 0 ? (
+                <div className="space-y-1.5">
+                  {coffeeEntries.map(([time, val]) => (
+                    <div key={time} className="flex items-start gap-2">
+                      <span className="text-xs font-semibold text-terracotta-600 capitalize w-20 flex-shrink-0 mt-0.5">{time}</span>
+                      <span className="text-xs text-stone-600 flex-1">{val}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-stone-400 italic">Not set</p>
+              )}
+            </Section>
+
+            <Section title="Benefits" screen={4}>
+              {(() => {
+                const entries = Object.entries(coffeeBenefits).filter(([, v]) => v && v.length > 0);
+                if (entries.length === 0) return <p className="text-sm text-stone-400 italic">Not set</p>;
+                return (
+                  <div className="space-y-2">
+                    {entries.map(([time, benefits]) => (
+                      <div key={time} className="flex items-start gap-2">
+                        <span className="text-xs font-semibold text-terracotta-600 capitalize w-20 flex-shrink-0 mt-1">{time}</span>
+                        <div className="flex flex-wrap gap-1 flex-1">
+                          {benefits.map(bv => {
+                            const bn = MOMENT_NEEDS.find(x => x.value === bv);
+                            return bn ? (
+                              <span key={bv} className="text-xs px-2 py-0.5 rounded-full font-medium" style={{ background: bn.color + '18', color: bn.color }}>
+                                {bn.icon} {bn.label}
+                              </span>
+                            ) : null;
+                          })}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
+            </Section>
+
+            <Section title="Dietary & Other" screen={6}>
+              {(() => {
+                const all = [...dietary.diets, ...dietary.health, ...dietary.sensitivities];
+                const hasChips = all.length > 0;
+                const hasOther = !!anythingElse;
+                if (!hasChips && !hasOther) return <p className="text-sm text-stone-400 italic">Nothing specified</p>;
+                return (
+                  <div className="space-y-2">
+                    {hasChips && (
+                      <div className="flex flex-wrap gap-2">
+                        {all.map(d => (
+                          <span key={d} className="px-3 py-1 bg-sage-50 text-sage-700 rounded-full text-xs font-medium border border-sage-200">{d.replace(/_/g, ' ')}</span>
+                        ))}
+                      </div>
+                    )}
+                    {hasOther && <p className="text-sm text-stone-600 leading-relaxed">{anythingElse}</p>}
+                  </div>
+                );
+              })()}
+            </Section>
+
+            <Section title="Biometrics" screen={7}>
+              <div className="space-y-1.5 text-sm text-stone-600">
+                {biometrics.age && <div className="flex justify-between"><span className="text-stone-400">Age</span><span>{biometrics.age}</span></div>}
+                {biometrics.gender && <div className="flex justify-between"><span className="text-stone-400">Gender</span><span>{biometrics.gender}</span></div>}
+                {!biometrics.age && !biometrics.gender && <p className="text-sm text-stone-400 italic">Not set</p>}
+              </div>
+            </Section>
+
+            <Section title="Activity" screen={8}>
+              <div className="space-y-1.5 text-sm text-stone-600">
+                {activity.weekday && <div><span className="text-stone-400 block text-xs mb-0.5">Week day</span><span>{activity.weekday}</span></div>}
+                {activity.lifestyle && <div><span className="text-stone-400 block text-xs mb-0.5">Lifestyle</span><span>{activity.lifestyle}</span></div>}
+                {!activity.weekday && !activity.lifestyle && <p className="text-sm text-stone-400 italic">Not set</p>}
+              </div>
+            </Section>
+
+            <Section title="Calendar" screen={9}>
+              <div className="flex items-center gap-2">
+                <div className={`w-5 h-5 rounded-full flex items-center justify-center ${calendarAccess ? 'bg-sage-500' : 'bg-sand'}`}>
+                  {calendarAccess ? <L.Check size={12} color="white" /> : <L.X size={12} color="#78716C" />}
+                </div>
+                <span className="text-sm text-stone-600">{calendarAccess ? 'Calendar access enabled' : 'Skipped for now'}</span>
+              </div>
+            </Section>
+
+            <Section title="Personal Info" screen={10}>
+              <div className="space-y-1.5 text-sm text-stone-600">
+                {name && <div className="flex justify-between"><span className="text-stone-400">Name</span><span>{name}</span></div>}
+                {email && <div className="flex justify-between"><span className="text-stone-400">Email</span><span>{maskEmail(email)}</span></div>}
+                {!name && !email && <p className="text-sm text-stone-400 italic">Not set</p>}
+              </div>
+            </Section>
+
+            <button
+              onClick={onBuild}
+              className="w-full py-4 rounded-2xl bg-terracotta-500 text-white font-semibold text-base shadow-lg hover:bg-terracotta-600 transition-all flex items-center justify-center gap-2 mt-2 mb-6"
+            >
+              Build My Blend <L.ArrowRight size={18} />
+            </button>
+          </div>
+        </ScreenWrapper>
+      );
+    }
+
+    // ─── Screen 9: Loading ────────────────────────────────────────────────────
+    function LoadingScreen({ profileJSON, selectedBeverage, onDone }) {
+      const [step, setStep] = useState(0);
+      const doneRef = useRef({ anim: false, api: false, result: null });
+      const onDoneRef = useRef(onDone);
+      onDoneRef.current = onDone;
+
+      const tryComplete = useCallback(() => {
+        const d = doneRef.current;
+        if (d.anim && d.api) onDoneRef.current(d.result);
+      }, []);
+
+      useEffect(() => {
+        const timers = CHECKLIST_STEPS.map((_, i) =>
+          setTimeout(() => setStep(i + 1), 400 + i * 450)
+        );
+        const animDelay = 400 + CHECKLIST_STEPS.length * 450 + 600;
+        const done = setTimeout(() => { doneRef.current.anim = true; tryComplete(); }, animDelay);
+        return () => { timers.forEach(clearTimeout); clearTimeout(done); };
+      }, []);
+
+      useEffect(() => {
+        if (!profileJSON) { doneRef.current.api = true; tryComplete(); return; }
+        const body = { ...profileJSON };
+        if (selectedBeverage) body.beverage_id = selectedBeverage.uuid;
+        fetch('/recommend', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body),
+        })
+          .then(r => r.json())
+          .then(result => { doneRef.current.api = true; doneRef.current.result = result; tryComplete(); })
+          .catch(() => { doneRef.current.api = true; doneRef.current.result = null; tryComplete(); });
+      }, []);
+
+      return (
+        <div className="flex-1 flex flex-col min-h-dvh bg-cream screen-enter items-center justify-center px-8">
+          <div className="w-20 h-20 rounded-full bg-terracotta-50 border-4 border-terracotta-200 flex items-center justify-center mb-8 relative">
+            <div className="absolute inset-0 rounded-full border-4 border-terracotta-400 border-t-transparent animate-spin" />
+            <L.Coffee size={28} color="#D4603A" />
+          </div>
+
+          <h2 className="font-serif text-2xl text-stone-800 mb-2 text-center">Crafting your personalized formula…</h2>
+          <p className="text-stone-400 text-sm mb-10 text-center">This only takes a moment</p>
+
+          <div className="w-full space-y-4">
+            {CHECKLIST_STEPS.map((s, i) => (
+              <div key={s} className={`flex items-center gap-3 transition-opacity duration-300 ${i < step ? 'opacity-100' : 'opacity-30'}`}>
+                <div className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 transition-all ${i < step ? 'bg-sage-500' : 'bg-sand'}`}>
+                  {i < step ? <L.Check size={14} color="white" /> : <div className="w-2 h-2 rounded-full bg-stone-300" />}
+                </div>
+                <span className={`text-sm font-medium ${i < step ? 'text-stone-700' : 'text-stone-400'}`}>{s}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Screen 10: Done ──────────────────────────────────────────────────────
+    function DoneScreen({ name, onSeeBlend }) {
+      return (
+        <div className="flex-1 flex flex-col min-h-dvh screen-enter" style={{ background: 'linear-gradient(160deg, #F5F0E8 0%, #F2F5F0 50%, #E8F0E2 100%)' }}>
+          <div className="flex-1 flex flex-col items-center justify-center px-8">
+            {/* Animated checkmark */}
+            <div className="mb-8 flex items-center justify-center">
+              <svg width="120" height="120" viewBox="0 0 100 100" style={{ overflow: 'visible' }}>
+                <circle cx="50" cy="50" r="46" fill="#F2F5F0" stroke="#5E8A3F" strokeWidth="4" className="checkmark-circle" />
+                <polyline points="28,52 44,68 72,36" fill="none" stroke="#5E8A3F" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" className="checkmark-check" />
+              </svg>
+            </div>
+
+            <h2 className="font-serif text-4xl text-stone-800 text-center mb-3 leading-tight">
+              Your custom coffee blend is ready.
+            </h2>
+            <p className="text-stone-500 text-center mb-10 text-base leading-relaxed">
+              We've prepared a recommendation that matches your goals, energy needs, and flavor preferences.
+            </p>
+
+            {/* Teaser card */}
+            <div className="w-full bg-white rounded-3xl p-5 shadow-md border border-sand/50 mb-10">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-12 h-12 rounded-2xl bg-terracotta-500 flex items-center justify-center">
+                  <L.Coffee size={22} color="white" />
+                </div>
+                <div>
+                  <p className="font-semibold text-stone-800">Your coffee blend</p>
+                  <p className="text-xs text-terracotta-500 font-medium">Ready to reveal</p>
+                </div>
+              </div>
+              <div className="flex gap-2 flex-wrap">
+                {['Adaptogens', 'B-Vitamins', 'Magnesium', 'L-Theanine'].map(t => (
+                  <span key={t} className="px-2.5 py-1 bg-oat rounded-full text-xs font-medium text-stone-600">✦ {t}</span>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="px-6 pb-12">
+            <button
+              onClick={onSeeBlend}
+              className="w-full py-4 rounded-2xl bg-terracotta-500 text-white font-semibold text-base shadow-lg hover:bg-terracotta-600 active:scale-95 transition-all"
+            >
+              See My Blend
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Premix metadata ─────────────────────────────────────────────────────
+    const PREMIX_COLORS = { FOCUS: '#3B82F6', IMMUNE: '#22C55E', BALANCE: '#F59E0B', ENERGY: '#F97316', RELAX: '#8B5CF6' };
+    const PREMIX_ICONS  = { FOCUS: 'Brain', IMMUNE: 'Shield', BALANCE: 'Scale', ENERGY: 'Zap', RELAX: 'Wind' };
+    const PREMIX_DESC   = {
+      FOCUS:   'Concentration & deep work',
+      IMMUNE:  'Against colds & stay at your best',
+      BALANCE: 'Gut health & inner balance',
+      ENERGY:  'Physical energy & reduce fatigue',
+      RELAX:   'Indulgence and stress relief',
+    };
+
+    // ─── Screen 14: Coffee Selection ─────────────────────────────────────────
+    const DRINK_META = {
+      'espresso':           { label: 'Espresso',       emoji: '☕' },
+      'ristretto':          { label: 'Ristretto',      emoji: '☕' },
+      'double espresso':    { label: 'Dbl Espresso',   emoji: '☕' },
+      'espresso macchiato': { label: 'Macchiato',      emoji: '☕' },
+      'caffè crema':        { label: 'Caffè Crema',    emoji: '🍵' },
+      'americano 2':        { label: 'Americano',      emoji: '🍵' },
+      'cappuccino':         { label: 'Cappuccino',     emoji: '🥛' },
+      'flat white':         { label: 'Flat White',     emoji: '🥛' },
+      'milk coffee':        { label: 'Milk Coffee',    emoji: '🥛' },
+      'caffè latte':        { label: 'Caffè Latte',    emoji: '🥛' },
+      'latte macchiato':    { label: 'Latte Macchiato',emoji: '🥛' },
+      'chocolate':          { label: 'Chocolate',      emoji: '🍫' },
+      'chococcino':         { label: 'Chococcino',     emoji: '🍫' },
+      'iced caffè latte':   { label: 'Iced Latte',     emoji: '🧊' },
+      'iced americano':     { label: 'Iced Americano', emoji: '🧊' },
+      'iced chococcino':    { label: 'Iced Chococcino',emoji: '🧊' },
+      'cold milk':          { label: 'Cold Milk',      emoji: '🧊' },
+    };
+    const SIZE_META = {
+      XS: { color: '#94A3B8', ml: '~30 mL', desc: 'No premixes (too small)',  badge: '🚫' },
+      S:  { color: '#F59E0B', ml: '~150 mL', desc: '≤ 10 mL · no BALANCE',   badge: '⚠️' },
+      M:  { color: '#22C55E', ml: '~250 mL', desc: '≤ 20 mL',                 badge: '✅' },
+      L:  { color: '#3B82F6', ml: '~400 mL', desc: '≤ 30 mL',                 badge: '✅' },
+    };
+
+    function CoffeeSelectScreen({ onSelect, onBack }) {
+      const [beverages, setBeverages] = useState(null);
+      const [loadErr, setLoadErr]     = useState(false);
+      const [selected, setSelected]   = useState(null);
+      const [tempFilter, setTempFilter] = useState('all');
+
+      useEffect(() => {
+        fetch('/beverages')
+          .then(r => r.json())
+          .then(data => setBeverages(data))
+          .catch(() => setLoadErr(true));
+      }, []);
+
+      // Group by drink type, applying temp filter
+      const grouped = React.useMemo(() => {
+        if (!beverages) return {};
+        return beverages.reduce((acc, bev) => {
+          if (tempFilter !== 'all' && bev.temp !== tempFilter) return acc;
+          if (!acc[bev.type]) acc[bev.type] = [];
+          acc[bev.type].push(bev);
+          return acc;
+        }, {});
+      }, [beverages, tempFilter]);
+
+      return (
+        <ScreenWrapper screen={14} onBack={onBack}>
+          <div className="pt-16 px-6 pb-6 overflow-y-auto">
+            <p className="text-xs font-semibold text-terracotta-500 uppercase tracking-widest mb-2">Choose your coffee</p>
+            <h2 className="font-serif text-3xl text-stone-800 leading-tight mb-1">What are you having?</h2>
+            <p className="text-stone-500 text-sm mb-5">Your blend will be adjusted to your cup size</p>
+
+            {/* Temp filter tabs */}
+            <div className="flex gap-2 mb-5">
+              {[['all', 'All'], ['warm', '☕ Hot'], ['cold', '🧊 Cold']].map(([v, lbl]) => (
+                <button key={v} onClick={() => setTempFilter(v)}
+                  className={`px-4 py-2 rounded-full text-sm font-medium border-2 transition-all ${tempFilter === v ? 'bg-terracotta-500 border-terracotta-500 text-white' : 'bg-white border-sand text-stone-600 hover:border-terracotta-300'}`}>
+                  {lbl}
+                </button>
+              ))}
+            </div>
+
+            {loadErr ? (
+              <div className="bg-red-50 rounded-2xl p-4 mb-5 border border-red-200">
+                <p className="text-red-600 text-sm font-medium">Beverage menu unavailable</p>
+                <p className="text-red-400 text-xs mt-1">Make sure server.py is running, or skip to see your blend without a size filter.</p>
+              </div>
+            ) : !beverages ? (
+              <div className="flex justify-center py-10">
+                <div className="w-8 h-8 rounded-full border-4 border-terracotta-200 border-t-terracotta-500 animate-spin" />
+              </div>
+            ) : (
+              <div className="space-y-2 mb-5">
+                {Object.entries(grouped).map(([type, items]) => {
+                  const meta = DRINK_META[type] || { label: type, emoji: '☕' };
+                  return (
+                    <div key={type} className="bg-white rounded-2xl border border-sand shadow-sm">
+                      <div className="flex items-center gap-3 px-4 py-3">
+                        <span className="text-xl flex-shrink-0">{meta.emoji}</span>
+                        <span className="font-medium text-stone-700 text-sm flex-1">{meta.label}</span>
+                        <div className="flex gap-1.5">
+                          {items.map(bev => {
+                            const sm = SIZE_META[bev.size] || { color: '#94A3B8', desc: '' };
+                            const isSel = selected && selected.uuid === bev.uuid;
+                            return (
+                              <button key={bev.uuid} onClick={() => setSelected(isSel ? null : bev)}
+                                className="px-3 py-1.5 rounded-xl text-xs font-bold border-2 transition-all"
+                                style={isSel
+                                  ? { background: sm.color, borderColor: sm.color, color: 'white' }
+                                  : { background: sm.color + '18', borderColor: sm.color + '70', color: sm.color }}>
+                                {bev.size}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Size legend */}
+            <div className="rounded-2xl border border-sand p-4 mb-5" style={{ background: '#F5F0E8' }}>
+              <p className="text-xs font-semibold text-stone-500 uppercase tracking-widest mb-3">Size guide</p>
+              <div className="space-y-2">
+                {Object.entries(SIZE_META).map(([size, sm]) => (
+                  <div key={size} className="flex items-center gap-3">
+                    <span className="text-xs font-bold w-7 text-center py-0.5 rounded-md flex-shrink-0"
+                          style={{ background: sm.color + '22', color: sm.color }}>{size}</span>
+                    <span className="text-xs text-stone-500 flex-1">{sm.ml} — {sm.desc}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Selected info */}
+            {selected && (
+              <div className="mb-4 px-4 py-3 rounded-2xl border-2 border-terracotta-200 bg-terracotta-50 flex items-center gap-3">
+                <span className="text-xl">{(DRINK_META[selected.type] || {}).emoji || '☕'}</span>
+                <div>
+                  <p className="font-semibold text-terracotta-700 text-sm">
+                    {(DRINK_META[selected.type] || { label: selected.type }).label} · {selected.size}
+                  </p>
+                  <p className="text-xs text-terracotta-500">{SIZE_META[selected.size]?.desc}</p>
+                </div>
+                <button onClick={() => setSelected(null)} className="ml-auto p-1 rounded-full hover:bg-terracotta-100">
+                  <L.X size={14} color="#D4603A" />
+                </button>
+              </div>
+            )}
+
+            <div className="flex gap-3">
+              <button onClick={() => onSelect(null)}
+                className="px-5 py-4 rounded-2xl border-2 border-sand text-stone-500 text-sm font-medium hover:border-stone-300 transition-colors flex-shrink-0">
+                Skip
+              </button>
+              <button onClick={() => onSelect(selected)}
+                className="flex-1 py-4 rounded-2xl bg-terracotta-500 text-white font-semibold text-base hover:bg-terracotta-600 active:scale-95 transition-all">
+                {selected ? 'Calculate My Blend →' : 'Continue →'}
+              </button>
+            </div>
+          </div>
+        </ScreenWrapper>
+      );
+    }
+
+    // ─── Screen 15: Blend Result ──────────────────────────────────────────────
+    function BlendResultScreen({ engineResult, selectedBeverage, name, onCheckin }) {
+      const chartRef     = useRef(null);
+      const chartInst    = useRef(null);
+
+      const entries = engineResult && !engineResult.error
+        ? Object.entries(engineResult).filter(([, v]) => v.ml > 0).sort((a, b) => b[1].ml - a[1].ml)
+        : [];
+      const blocked = engineResult && !engineResult.error
+        ? Object.entries(engineResult).filter(([, v]) => v.ml === 0 && v.blocked_by && v.blocked_by.length > 0)
+        : [];
+      const totalMl = entries.reduce((s, [, v]) => s + v.ml, 0);
+
+      useEffect(() => {
+        if (!chartRef.current || entries.length === 0) return;
+        let cancelled = false;
+        const setup = () => {
+          if (cancelled) return;
+          if (!window.Chart) { setTimeout(setup, 150); return; }
+          if (chartInst.current) { chartInst.current.destroy(); chartInst.current = null; }
+          const ctx = chartRef.current && chartRef.current.getContext('2d');
+          if (!ctx) return;
+          chartInst.current = new window.Chart(ctx, {
+            type: 'doughnut',
+            data: {
+              labels: entries.map(([n]) => n),
+              datasets: [{
+                data: entries.map(([, v]) => v.ml),
+                backgroundColor: entries.map(([n]) => PREMIX_COLORS[n]),
+                borderColor: '#FAFAF8',
+                borderWidth: 3,
+              }],
+            },
+            options: {
+              responsive: false,
+              cutout: '66%',
+              plugins: {
+                legend: { display: false },
+                tooltip: { callbacks: { label: (c) => ` ${c.label}: ${c.raw.toFixed(1)} mL` } },
+              },
+              animation: { duration: 900, easing: 'easeInOutQuart' },
+            },
+          });
+        };
+        setup();
+        return () => { cancelled = true; if (chartInst.current) { chartInst.current.destroy(); chartInst.current = null; } };
+      }, [engineResult]);
+
+      return (
+        <div className="flex flex-col flex-1 min-h-dvh screen-enter" style={{ background: '#FAFAF8', overflowY: 'auto' }}>
+          {/* Header */}
+          <div className="px-6 pt-14 pb-5" style={{ background: 'linear-gradient(160deg, #F5F0E8, #EDE5D4)' }}>
+            <p className="text-xs font-semibold text-terracotta-500 uppercase tracking-widest mb-1">Your Blend</p>
+            <h2 className="font-serif text-3xl text-stone-800 leading-tight">
+              {name ? `${name}'s Formula` : 'Your Formula'}
+            </h2>
+            <p className="text-stone-500 text-sm mt-1">
+              {totalMl > 0
+                ? `${totalMl.toFixed(1)} mL per serving · ${entries.length} active premix${entries.length !== 1 ? 'es' : ''}`
+                : engineResult && !engineResult.error ? 'No premixes active for this profile right now' : 'Run server.py to generate your recommendation'}
+            </p>
+            {selectedBeverage && (
+              <div className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-terracotta-200 bg-white/60">
+                <span className="text-sm">{(DRINK_META[selectedBeverage.type] || {}).emoji || '☕'}</span>
+                <span className="text-xs font-semibold text-terracotta-700">
+                  {(DRINK_META[selectedBeverage.type] || { label: selectedBeverage.type }).label} · {selectedBeverage.size}
+                </span>
+                <span className="text-xs text-stone-400">· {SIZE_META[selectedBeverage.size]?.desc || selectedBeverage.size}</span>
+              </div>
+            )}
+          </div>
+
+          {/* Donut chart */}
+          <div className="flex flex-col items-center py-6" style={{ background: '#FAFAF8' }}>
+            <div className="relative" style={{ width: 220, height: 220 }}>
+              {entries.length > 0
+                ? <canvas ref={chartRef} width="220" height="220" />
+                : (
+                  <div className="w-full h-full rounded-full border-4 border-sand flex items-center justify-center">
+                    <L.Coffee size={40} color="#D4603A" />
+                  </div>
+                )
+              }
+              {entries.length > 0 && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                  <p className="font-serif text-4xl text-stone-800 leading-none">{totalMl.toFixed(1)}</p>
+                  <p className="text-xs text-stone-500 font-medium mt-1">mL total</p>
+                </div>
+              )}
+            </div>
+
+            {entries.length > 0 && (
+              <div className="flex flex-wrap justify-center gap-3 px-6 mt-4">
+                {entries.map(([n]) => (
+                  <div key={n} className="flex items-center gap-1.5">
+                    <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: PREMIX_COLORS[n] }} />
+                    <span className="text-xs font-medium text-stone-600">{n}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Premix cards */}
+          <div className="px-6 pb-4 space-y-3">
+            {entries.length === 0 ? (
+              <div className="bg-white rounded-2xl p-6 text-center border border-sand shadow-sm">
+                <p className="text-stone-400 text-sm">
+                  {engineResult && !engineResult.error
+                    ? 'No premixes recommended at this moment. Try the Daily Check-In to refine.'
+                    : 'Could not connect to the engine. Make sure server.py is running.'}
+                </p>
+              </div>
+            ) : (
+              entries.map(([premix, info]) => (
+                <div key={premix} className="bg-white rounded-2xl p-4 shadow-sm border border-sand/50 flex items-center gap-3">
+                  <div className="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0"
+                       style={{ background: PREMIX_COLORS[premix] + '22' }}>
+                    <Icon name={PREMIX_ICONS[premix]} size={20} color={PREMIX_COLORS[premix]} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-stone-800 text-sm">{premix}</p>
+                    <p className="text-xs text-stone-500 mt-0.5 leading-tight">{PREMIX_DESC[premix]}</p>
+                  </div>
+                  <div className="text-right flex-shrink-0">
+                    <p className="font-bold text-stone-800 text-xl leading-none">{info.ml.toFixed(1)}</p>
+                    <p className="text-xs text-stone-400 mt-0.5">mL</p>
+                  </div>
+                </div>
+              ))
+            )}
+
+            {blocked.map(([premix, info]) => (
+              <div key={premix} className="rounded-2xl p-4 border border-sand flex items-center gap-3 opacity-40"
+                   style={{ background: '#F5F0E8' }}>
+                <div className="w-11 h-11 rounded-xl bg-sand flex items-center justify-center flex-shrink-0">
+                  <Icon name={PREMIX_ICONS[premix]} size={20} color="#a8a29e" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-medium text-stone-500 text-sm">{premix}</p>
+                  <p className="text-xs text-stone-400 mt-0.5 truncate">{info.blocked_by[0]}</p>
+                </div>
+                <p className="text-stone-400 font-medium text-sm flex-shrink-0">—</p>
+              </div>
+            ))}
+          </div>
+
+          {/* Daily check-in CTA */}
+          <div className="px-6 pb-12 pt-4 mt-auto">
+            <button
+              onClick={onCheckin}
+              className="w-full py-4 rounded-2xl font-semibold text-base shadow-md hover:shadow-lg active:scale-95 transition-all flex items-center justify-center gap-2"
+              style={{ background: 'linear-gradient(135deg, #D4603A, #B84E2E)', color: 'white' }}
+            >
+              <L.ClipboardList size={20} />
+              Daily Check-In
+            </button>
+            <p className="text-center text-xs text-stone-400 mt-3">Refine your blend based on how you feel today</p>
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Daily Check-In Modal ─────────────────────────────────────────────────
+    function DailyCheckinModal({ profileJSON, selectedBeverage, onClose, onUpdateResult }) {
+      const [feelings, setFeelings]   = useState([]);
+      const [sleepHours, setSleep]    = useState(7);
+      const [loading, setLoading]     = useState(false);
+      const [error, setError]         = useState(null);
+      const [updated, setUpdated]     = useState(null);
+
+      const FEELINGS = [
+        { id: 'fatigued', label: 'Feeling tired',          emoji: '😴' },
+        { id: 'stressed', label: 'Feeling stressed',        emoji: '😰' },
+        { id: 'not_well', label: 'Under the weather',       emoji: '🤒' },
+      ];
+
+      const toggle = (id) => setFeelings(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+
+      const submit = async () => {
+        setLoading(true); setError(null);
+        const checkin = {
+          fatigued:      feelings.includes('fatigued'),
+          stressed:      feelings.includes('stressed'),
+          not_well:      feelings.includes('not_well'),
+          sleep_hours:   sleepHours,
+          stress_level:  feelings.includes('stressed') ? 8 : 4,
+        };
+        const profile = profileJSON || JSON.parse(localStorage.getItem('viva_brew_profile') || 'null');
+        if (!profile) {
+          setError('No profile found — complete the onboarding first.');
+          setLoading(false); return;
+        }
+        try {
+          const payload = { profile, checkin };
+          if (selectedBeverage) payload.beverage_id = selectedBeverage.uuid;
+          const res  = await fetch('/checkin', {
+            method:  'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body:    JSON.stringify(payload),
+          });
+          if (!res.ok) throw new Error('Server error ' + res.status);
+          const data = await res.json();
+          setUpdated(data);
+          onUpdateResult(data);
+        } catch (e) {
+          setError('Could not reach the server. Make sure server.py is running.');
+        } finally {
+          setLoading(false);
+        }
+      };
+
+      const updEntries = updated ? Object.entries(updated).filter(([, v]) => v.ml > 0).sort((a, b) => b[1].ml - a[1].ml) : [];
+
+      return (
+        <div className="fixed inset-0 z-50 flex flex-col justify-end" style={{ maxWidth: 390, left: 0, right: 0, margin: '0 auto' }}>
+          <div className="absolute inset-0 bg-black/40" style={{ backdropFilter: 'blur(4px)' }} onClick={onClose} />
+          <div className="relative bg-white rounded-t-3xl px-6 pt-5 pb-10 shadow-2xl screen-enter">
+            <div className="w-10 h-1 bg-sand rounded-full mx-auto mb-5" />
+
+            <div className="flex items-start justify-between mb-5">
+              <div>
+                <h3 className="font-serif text-2xl text-stone-800">Daily Check-In</h3>
+                <p className="text-sm text-stone-500 mt-0.5">Tell us how you're feeling today</p>
+              </div>
+              <button onClick={onClose} className="w-9 h-9 rounded-full bg-oat flex items-center justify-center hover:bg-sand transition-colors mt-0.5">
+                <L.X size={18} color="#78716C" />
+              </button>
+            </div>
+
+            {!updated ? (
+              <>
+                <p className="text-xs font-semibold text-stone-500 uppercase tracking-widest mb-3">How are you feeling right now?</p>
+                <div className="flex flex-col gap-2 mb-6">
+                  {FEELINGS.map(f => {
+                    const sel = feelings.includes(f.id);
+                    return (
+                      <button
+                        key={f.id}
+                        onClick={() => toggle(f.id)}
+                        className={`flex items-center gap-3 px-4 py-3 rounded-2xl border-2 text-left transition-all ${sel ? 'border-terracotta-400 bg-terracotta-50' : 'border-sand bg-cream hover:border-terracotta-200'}`}
+                      >
+                        <span className="text-2xl">{f.emoji}</span>
+                        <span className={`font-medium text-sm flex-1 ${sel ? 'text-terracotta-700' : 'text-stone-700'}`}>{f.label}</span>
+                        {sel && <L.Check size={16} color="#D4603A" />}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="mb-7">
+                  <p className="text-xs font-semibold text-stone-500 uppercase tracking-widest mb-3">
+                    Sleep last night —{' '}
+                    <span className="text-terracotta-600 font-bold">{sleepHours % 1 === 0 ? sleepHours : sleepHours.toFixed(1)}h</span>
+                  </p>
+                  <input
+                    type="range" min="3" max="10" step="0.5"
+                    value={sleepHours}
+                    onChange={e => setSleep(parseFloat(e.target.value))}
+                    className="w-full"
+                    style={{ accentColor: '#D4603A' }}
+                  />
+                  <div className="flex justify-between text-xs text-stone-400 mt-1">
+                    <span>3 h</span><span>6.5 h</span><span>10 h</span>
+                  </div>
+                </div>
+
+                {error && (
+                  <div className="mb-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200">
+                    <p className="text-sm text-red-600">{error}</p>
+                  </div>
+                )}
+
+                <button
+                  onClick={submit}
+                  disabled={loading}
+                  className="w-full py-4 rounded-2xl font-semibold text-base transition-all flex items-center justify-center gap-2"
+                  style={{ background: loading ? '#E8E0D0' : 'linear-gradient(135deg, #D4603A, #B84E2E)', color: loading ? '#A8A29E' : 'white' }}
+                >
+                  {loading
+                    ? <><L.Loader2 size={20} className="animate-spin" /> Updating blend…</>
+                    : <><L.RefreshCw size={20} /> Update My Blend</>}
+                </button>
+              </>
+            ) : (
+              <>
+                <div className="flex flex-col items-center text-center mb-5">
+                  <div className="w-14 h-14 rounded-full flex items-center justify-center mb-3" style={{ background: '#F2F5F0' }}>
+                    <L.CheckCircle2 size={28} color="#5E8A3F" />
+                  </div>
+                  <h4 className="font-serif text-xl text-stone-800 mb-1">Blend Updated!</h4>
+                  <p className="text-sm text-stone-500">Today's adjusted formula</p>
+                </div>
+
+                <div className="space-y-2 mb-6">
+                  {updEntries.length === 0
+                    ? <p className="text-center text-stone-400 text-sm py-4">No premixes recommended right now</p>
+                    : updEntries.map(([premix, info]) => (
+                        <div key={premix} className="flex items-center gap-3 px-4 py-3 rounded-xl" style={{ background: '#F5F0E8' }}>
+                          <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: PREMIX_COLORS[premix] }} />
+                          <span className="font-medium text-stone-700 text-sm flex-1">{premix}</span>
+                          <span className="font-bold text-stone-800">{info.ml.toFixed(1)} mL</span>
+                        </div>
+                      ))
+                  }
+                </div>
+
+                <button
+                  onClick={onClose}
+                  className="w-full py-4 rounded-2xl bg-terracotta-500 text-white font-semibold text-base hover:bg-terracotta-600 transition-all"
+                >
+                  Done
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Toast ────────────────────────────────────────────────────────────────
+    function Toast({ message, visible }) {
+      if (!visible) return null;
+      return (
+        <div className="fixed bottom-8 left-1/2 -translate-x-1/2 z-50 toast">
+          <div className="bg-stone-800 text-white text-sm font-medium px-5 py-3 rounded-2xl shadow-xl whitespace-nowrap">
+            {message}
+          </div>
+        </div>
+      );
+    }
+
+    // ─── Main App ─────────────────────────────────────────────────────────────
+    function WellNesOnboarding() {
+      const [state, dispatch] = useReducer(reducer, initState);
+      const [toast, setToast] = useState({ visible: false, msg: '' });
+      const toastTimer = useRef(null);
+
+      const showToast = (msg) => {
+        if (toastTimer.current) clearTimeout(toastTimer.current);
+        setToast({ visible: true, msg });
+        toastTimer.current = setTimeout(() => setToast({ visible: false, msg: '' }), 2400);
+      };
+
+      const go = (screen) => dispatch({ type: 'GO_TO', screen });
+
+      const buildJSON = () => {
+        const b = state.biometrics;
+        let heightCm = b.heightCm ? parseInt(b.heightCm) : undefined;
+        if (!heightCm && b.heightFt) {
+          heightCm = Math.round(parseInt(b.heightFt) * 30.48 + (parseInt(b.heightIn) || 0) * 2.54);
+        }
+        let weightKg = b.weightKg ? parseFloat(b.weightKg) : undefined;
+        if (!weightKg && b.weightLbs) {
+          weightKg = Math.round(parseFloat(b.weightLbs) * 0.453592 * 10) / 10;
+        }
+        return {
+          meta: { version: '3.0.0', completedAt: new Date().toISOString() },
+          goals: state.goals,
+          coffee_preferences: state.coffee,
+          benefits: state.coffeeBenefits,
+          dietary: {
+            diets: state.dietary.diets,
+            sensitivities: state.dietary.sensitivities,
+            health: state.dietary.health,
+          },
+          other: state.anythingElse || null,
+          biometrics: {
+            age: b.age ? parseInt(b.age) : undefined,
+            gender: b.gender ? b.gender.toLowerCase().replace(/\s+/g, '_') : undefined,
+            height_cm: heightCm,
+            weight_kg: weightKg,
+          },
+          activity: {
+            weekday: state.activity.weekday || null,
+            lifestyle: state.activity.lifestyle || null,
+          },
+          user: {
+            name: state.name || undefined,
+            email: state.email,
+            calendar_access: state.calendarAccess,
+            wearable_connected: state.wearableConnected,
+          },
+        };
+      };
+
+      const handleBuild = () => {
+        const data = buildJSON();
+        dispatch({ type: 'SET_PROFILE_JSON', value: data });
+        localStorage.setItem('viva_brew_profile', JSON.stringify(data));
+        go(14);
+      };
+
+      const { currentScreen: s } = state;
+
+      return (
+        <div className="flex flex-col flex-1 relative" style={{ fontFamily: "'DM Sans', system-ui, sans-serif" }}>
+          {s === 1 && <SplashScreen onNext={() => go(2)} />}
+
+          {s === 2 && <PopupScreen onNext={() => go(3)} />}
+
+          {s === 3 && (
+            <GoalsScreen
+              goals={state.goals}
+              onToggle={id => dispatch({ type: 'TOGGLE_GOAL', id })}
+              onNext={() => go(4)}
+              onBack={() => go(2)}
+            />
+          )}
+
+          {s === 4 && (
+            <CoffeePreferencesScreen
+              coffee={state.coffee}
+              coffeeBenefits={state.coffeeBenefits}
+              onSwipe={(key, value) => dispatch({ type: 'SET_COFFEE', key, value })}
+              onToggleBenefit={(timeSlot, benefit) => dispatch({ type: 'TOGGLE_COFFEE_BENEFIT', timeSlot, benefit })}
+              onNext={() => go(6)}
+              onBack={() => go(3)}
+            />
+          )}
+
+          {s === 6 && (
+            <AnythingElseScreen
+              dietary={state.dietary}
+              onToggle={(cat, id) => dispatch({ type: 'TOGGLE_DIETARY', category: cat, id })}
+              other={state.anythingElse}
+              onOther={v => dispatch({ type: 'SET_ANYTHING_ELSE', value: v })}
+              onNext={() => go(7)}
+              onBack={() => go(4)}
+            />
+          )}
+
+          {s === 7 && (
+            <BiometricsScreen
+              bio={state.biometrics}
+              onBio={(k, v) => dispatch({ type: 'SET_BIO', key: k, value: v })}
+              onNext={() => go(8)}
+              onBack={() => go(6)}
+              showToast={() => showToast('Wearable sync coming soon')}
+            />
+          )}
+
+          {s === 8 && (
+            <ActivityScreen
+              activity={state.activity}
+              onActivity={(k, v) => dispatch({ type: 'SET_ACTIVITY', key: k, value: v })}
+              onNext={() => go(9)}
+              onBack={() => go(7)}
+            />
+          )}
+
+          {s === 9 && (
+            <CalendarScreen
+              onChoice={v => { dispatch({ type: 'SET_CALENDAR', value: v }); go(10); }}
+              onBack={() => go(8)}
+            />
+          )}
+
+          {s === 10 && (
+            <NameEmailScreen
+              name={state.name}
+              email={state.email}
+              onName={v => dispatch({ type: 'SET_NAME', value: v })}
+              onEmail={v => dispatch({ type: 'SET_EMAIL', value: v })}
+              onNext={() => go(11)}
+              onBack={() => go(9)}
+            />
+          )}
+
+          {s === 11 && (
+            <SummaryScreen
+              state={state}
+              dispatch={dispatch}
+              onBuild={handleBuild}
+              onBack={() => go(10)}
+            />
+          )}
+
+          {s === 14 && (
+            <CoffeeSelectScreen
+              onSelect={(bev) => {
+                dispatch({ type: 'SET_BEVERAGE', value: bev });
+                go(12);
+              }}
+              onBack={() => go(11)}
+            />
+          )}
+
+          {s === 12 && (
+            <LoadingScreen
+              profileJSON={state.profileJSON}
+              selectedBeverage={state.selectedBeverage}
+              onDone={(result) => {
+                dispatch({ type: 'SET_ENGINE_RESULT', value: result });
+                go(13);
+              }}
+            />
+          )}
+
+          {s === 13 && (
+            <DoneScreen
+              name={state.name}
+              onSeeBlend={() => go(15)}
+            />
+          )}
+
+          {s === 15 && (
+            <BlendResultScreen
+              engineResult={state.engineResult}
+              selectedBeverage={state.selectedBeverage}
+              name={state.name}
+              onCheckin={() => dispatch({ type: 'SET_CHECKIN_OPEN', value: true })}
+            />
+          )}
+
+          {s > 2 && s < 12 && <ProgressBar current={s > 5 ? s - 3 : s - 2} total={8} />}
+
+          <Toast message={toast.msg} visible={toast.visible} />
+
+          {state.checkinOpen && (
+            <DailyCheckinModal
+              profileJSON={state.profileJSON}
+              selectedBeverage={state.selectedBeverage}
+              onClose={() => dispatch({ type: 'SET_CHECKIN_OPEN', value: false })}
+              onUpdateResult={(result) => dispatch({ type: 'SET_ENGINE_RESULT', value: result })}
+            />
+          )}
+        </div>
+      );
+    }
+
+    // ─── Mount ────────────────────────────────────────────────────────────────
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<WellNesOnboarding />);
+  </script>
+</body>
+</html>
