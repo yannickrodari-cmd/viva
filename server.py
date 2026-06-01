@@ -26,13 +26,12 @@ _SIZE_ORD = {"XS": 0, "S": 1, "M": 2, "L": 3}
 
 
 def _parse_beverages() -> list:
-    """Return one representative entry per (drink_type, size) pair for the UI menu."""
+    """Return every beverage entry with all attributes parsed for the step-by-step UI."""
     try:
         with open(_BEV_DB, "r", encoding="utf-8") as f:
             db = json.load(f)
     except Exception:
         return []
-    seen: set = set()
     result: list = []
     for key, uuid in db.items():
         if key in _DB_SKIP:
@@ -41,14 +40,24 @@ def _parse_beverages() -> list:
         if len(parts) < 7:
             continue
         drink_type = parts[0]
-        size       = parts[-6]   # same index as engine: type-SIZE-origin-milk-flavor-shot-temp
-        temp       = parts[-1]
-        combo      = (drink_type, size)
-        if combo in seen:
-            continue
-        seen.add(combo)
-        result.append({"type": drink_type, "size": size, "temp": temp, "uuid": uuid})
-    result.sort(key=lambda x: (x["type"], _SIZE_ORD.get(x["size"], 9)))
+        size       = parts[1]          # always index 1 (keys have exactly 7 parts)
+        origin     = parts[2]          # e.g. "Colombia" or ""
+        milk       = parts[3]          # "Dairy", "Oat" or ""
+        flavor_raw = parts[4]          # "caramel", "hazelnut", "vanilla", "flavortypeno" or ""
+        extra_code = parts[5]          # "extrashotespressoyes", "extrashotespressono" or ""
+        temp       = parts[6]          # "warm" or "cold"
+        flavor     = "none" if flavor_raw in ("", "flavortypeno") else flavor_raw
+        extra_shot = (extra_code == "extrashotespressoyes")
+        result.append({
+            "type":       drink_type,
+            "size":       size,
+            "origin":     origin,
+            "milk":       milk,
+            "flavor":     flavor,
+            "extra_shot": extra_shot,
+            "temp":       temp,
+            "uuid":       uuid,
+        })
     return result
 
 

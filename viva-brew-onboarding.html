@@ -1463,152 +1463,393 @@
 
     // ─── Screen 14: Coffee Selection ─────────────────────────────────────────
     const DRINK_META = {
-      'espresso':           { label: 'Espresso',       emoji: '☕' },
-      'ristretto':          { label: 'Ristretto',      emoji: '☕' },
-      'double espresso':    { label: 'Dbl Espresso',   emoji: '☕' },
-      'espresso macchiato': { label: 'Macchiato',      emoji: '☕' },
-      'caffè crema':        { label: 'Caffè Crema',    emoji: '🍵' },
-      'americano 2':        { label: 'Americano',      emoji: '🍵' },
-      'cappuccino':         { label: 'Cappuccino',     emoji: '🥛' },
-      'flat white':         { label: 'Flat White',     emoji: '🥛' },
-      'milk coffee':        { label: 'Milk Coffee',    emoji: '🥛' },
-      'caffè latte':        { label: 'Caffè Latte',    emoji: '🥛' },
-      'latte macchiato':    { label: 'Latte Macchiato',emoji: '🥛' },
-      'chocolate':          { label: 'Chocolate',      emoji: '🍫' },
-      'chococcino':         { label: 'Chococcino',     emoji: '🍫' },
-      'iced caffè latte':   { label: 'Iced Latte',     emoji: '🧊' },
-      'iced americano':     { label: 'Iced Americano', emoji: '🧊' },
-      'iced chococcino':    { label: 'Iced Chococcino',emoji: '🧊' },
-      'cold milk':          { label: 'Cold Milk',      emoji: '🧊' },
+      'espresso':           { label: 'Espresso',        emoji: '☕' },
+      'ristretto':          { label: 'Ristretto',        emoji: '☕' },
+      'double espresso':    { label: 'Double Espresso',  emoji: '☕' },
+      'espresso macchiato': { label: 'Macchiato',        emoji: '☕' },
+      'caffè crema':        { label: 'Caffè Crema',      emoji: '🍵' },
+      'americano 2':        { label: 'Americano',        emoji: '🍵' },
+      'cappuccino':         { label: 'Cappuccino',       emoji: '🥛' },
+      'flat white':         { label: 'Flat White',       emoji: '🥛' },
+      'milk coffee':        { label: 'Milk Coffee',      emoji: '🥛' },
+      'caffè latte':        { label: 'Caffè Latte',      emoji: '🥛' },
+      'latte macchiato':    { label: 'Latte Macchiato',  emoji: '🥛' },
+      'chocolate':          { label: 'Chocolate',        emoji: '🍫' },
+      'chococcino':         { label: 'Chococcino',       emoji: '🍫' },
+      'iced caffè latte':   { label: 'Iced Latte',       emoji: '🧊' },
+      'iced americano':     { label: 'Iced Americano',   emoji: '🧊' },
+      'iced chococcino':    { label: 'Iced Chococcino',  emoji: '🧊' },
+      'cold milk':          { label: 'Cold Milk',        emoji: '🧊' },
     };
     const SIZE_META = {
-      XS: { color: '#94A3B8', ml: '~30 mL', desc: 'No premixes (too small)',  badge: '🚫' },
-      S:  { color: '#F59E0B', ml: '~150 mL', desc: '≤ 10 mL · no BALANCE',   badge: '⚠️' },
-      M:  { color: '#22C55E', ml: '~250 mL', desc: '≤ 20 mL',                 badge: '✅' },
-      L:  { color: '#3B82F6', ml: '~400 mL', desc: '≤ 30 mL',                 badge: '✅' },
+      XS: { color: '#94A3B8', ml: '~30 mL',  desc: 'No premixes — too small', badge: '🚫' },
+      S:  { color: '#F59E0B', ml: '~150 mL', desc: '≤ 10 mL · BALANCE excluded', badge: '⚠️' },
+      M:  { color: '#22C55E', ml: '~250 mL', desc: '≤ 20 mL · all premixes', badge: '✅' },
+      L:  { color: '#3B82F6', ml: '~400 mL', desc: '≤ 30 mL · full dose', badge: '✅' },
     };
+    const CATEGORY_GROUPS = {
+      black: {
+        label: 'Black', icon: '☕', desc: 'Short & intense',
+        color: '#78716C', bg: 'linear-gradient(135deg,#F5F0E8,#E8E0D0)',
+        types: ['espresso','ristretto','double espresso','espresso macchiato','caffè crema','americano 2'],
+      },
+      milk: {
+        label: 'Milk', icon: '🥛', desc: 'Smooth & creamy',
+        color: '#D4603A', bg: 'linear-gradient(135deg,#FDF4F0,#FAE5DC)',
+        types: ['cappuccino','flat white','caffè latte','latte macchiato','milk coffee','chococcino','chocolate'],
+      },
+      iced: {
+        label: 'Iced', icon: '🧊', desc: 'Cold & refreshing',
+        color: '#3B82F6', bg: 'linear-gradient(135deg,#EFF6FF,#DBEAFE)',
+        types: ['iced caffè latte','iced americano','iced chococcino','cold milk'],
+      },
+    };
+    const ORIGINS_META = {
+      Colombia:  { flag: '🇨🇴', note: 'Bright & fruity'  },
+      Brazil:    { flag: '🇧🇷', note: 'Smooth & nutty'   },
+      Guatemala: { flag: '🇬🇹', note: 'Rich & complex'   },
+    };
+    const SYRUPS_LIST = [
+      { id: 'none',     label: 'No syrup', icon: '—'  },
+      { id: 'caramel',  label: 'Caramel',  icon: '🍮' },
+      { id: 'hazelnut', label: 'Hazelnut', icon: '🌰' },
+      { id: 'vanilla',  label: 'Vanilla',  icon: '🍦' },
+    ];
 
     function CoffeeSelectScreen({ onSelect, onBack }) {
       const [beverages, setBeverages] = useState(null);
-      const [loadErr, setLoadErr]     = useState(false);
-      const [selected, setSelected]   = useState(null);
-      const [tempFilter, setTempFilter] = useState('all');
+      const [loadErr,   setLoadErr]   = useState(false);
+      const [category,  setCategory]  = useState(null);
+      const [drinkType, setDrink]     = useState(null);
+      const [size,      setSize]      = useState(null);
+      const [origin,    setOrigin]    = useState(null);
+      const [milk,      setMilk]      = useState(null);
+      const [syrup,     setSyrup]     = useState('none');
+      const [xShot,     setXShot]     = useState(false);
+
+      const drinkRef = useRef(null);
+      const sizeRef  = useRef(null);
+      const custRef  = useRef(null);
 
       useEffect(() => {
-        fetch('/beverages')
-          .then(r => r.json())
-          .then(data => setBeverages(data))
-          .catch(() => setLoadErr(true));
+        fetch('/beverages').then(r => r.json()).then(setBeverages).catch(() => setLoadErr(true));
       }, []);
 
-      // Group by drink type, applying temp filter
-      const grouped = React.useMemo(() => {
-        if (!beverages) return {};
-        return beverages.reduce((acc, bev) => {
-          if (tempFilter !== 'all' && bev.temp !== tempFilter) return acc;
-          if (!acc[bev.type]) acc[bev.type] = [];
-          acc[bev.type].push(bev);
-          return acc;
-        }, {});
-      }, [beverages, tempFilter]);
+      const scrollTo = (ref) =>
+        setTimeout(() => ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 200);
+
+      const SIZE_ORD = { XS: 0, S: 1, M: 2, L: 3 };
+
+      // Derived lists from current selections
+      const byType     = React.useMemo(() => beverages ? beverages.filter(b => b.type === drinkType) : [], [beverages, drinkType]);
+      const byTypeSize = React.useMemo(() => byType.filter(b => b.size === size), [byType, size]);
+
+      const availTypes = React.useMemo(() => {
+        if (!beverages || !category) return [];
+        const existing = new Set(beverages.map(b => b.type));
+        return (CATEGORY_GROUPS[category]?.types || []).filter(t => existing.has(t));
+      }, [beverages, category]);
+
+      const availSizes = React.useMemo(() =>
+        [...new Set(byType.map(b => b.size))].sort((a, b) => SIZE_ORD[a] - SIZE_ORD[b]),
+      [byType]);
+
+      const availOrigins = React.useMemo(() =>
+        [...new Set(byTypeSize.map(b => b.origin).filter(o => o && o !== ''))],
+      [byTypeSize]);
+
+      const availMilks = React.useMemo(() =>
+        [...new Set(byTypeSize.map(b => b.milk).filter(m => m && m !== ''))],
+      [byTypeSize]);
+
+      const availSyrups = React.useMemo(() => {
+        const f = new Set(byTypeSize.map(b => b.flavor));
+        return SYRUPS_LIST.filter(s => s.id === 'none' || f.has(s.id));
+      }, [byTypeSize]);
+
+      const hasXShot = React.useMemo(() => byTypeSize.some(b => b.extra_shot === true), [byTypeSize]);
+
+      const originDone = availOrigins.length === 0 || origin !== null;
+      const milkDone   = availMilks.length === 0   || milk   !== null;
+      const isReady    = !!(drinkType && size && originDone && milkDone);
+
+      // Best-match UUID: score each candidate and pick the top one
+      const matched = React.useMemo(() => {
+        if (!isReady) return null;
+        const score = b => (
+          (origin && b.origin === origin ? 8 : 0) +
+          (milk   && b.milk   === milk   ? 4 : 0) +
+          (b.flavor === syrup            ? 2 : 0) +
+          (b.extra_shot === xShot        ? 1 : 0)
+        );
+        return byTypeSize.slice().sort((a, b) => score(b) - score(a))[0] || null;
+      }, [byTypeSize, origin, milk, syrup, xShot, isReady]);
+
+      const cat = CATEGORY_GROUPS[category] || {};
+
+      // Selection summary chips
+      const summaryParts = [
+        drinkType && DRINK_META[drinkType]?.label,
+        size && `${size} (${SIZE_META[size]?.ml})`,
+        origin && ORIGINS_META[origin] ? `${ORIGINS_META[origin].flag} ${origin}` : null,
+        milk === 'Oat' ? '🌾 Oat' : milk === 'Dairy' ? '🥛 Dairy' : null,
+        syrup !== 'none' ? (SYRUPS_LIST.find(s => s.id === syrup)?.icon + ' ' + SYRUPS_LIST.find(s => s.id === syrup)?.label) : null,
+        xShot ? '⚡ +1 shot' : null,
+      ].filter(Boolean);
+
+      // Helpers for progressive reveal
+      const pickCat   = (c) => { setCategory(c); setDrink(null); setSize(null); setOrigin(null); setMilk(null); scrollTo(drinkRef); };
+      const pickDrink = (t) => { setDrink(t);   setSize(null);  setOrigin(null); setMilk(null); scrollTo(sizeRef); };
+      const pickSize  = (s) => { setSize(s);    setOrigin(null); setMilk(null); scrollTo(custRef); };
+
+      const showCustomize = size && (availOrigins.length > 0 || availMilks.length > 0 || availSyrups.length > 1 || hasXShot);
 
       return (
         <ScreenWrapper screen={14} onBack={onBack}>
-          <div className="pt-16 px-6 pb-6 overflow-y-auto">
-            <p className="text-xs font-semibold text-terracotta-500 uppercase tracking-widest mb-2">Choose your coffee</p>
-            <h2 className="font-serif text-3xl text-stone-800 leading-tight mb-1">What are you having?</h2>
-            <p className="text-stone-500 text-sm mb-5">Your blend will be adjusted to your cup size</p>
+          <div className="pt-16 overflow-y-auto pb-10">
 
-            {/* Temp filter tabs */}
-            <div className="flex gap-2 mb-5">
-              {[['all', 'All'], ['warm', '☕ Hot'], ['cold', '🧊 Cold']].map(([v, lbl]) => (
-                <button key={v} onClick={() => setTempFilter(v)}
-                  className={`px-4 py-2 rounded-full text-sm font-medium border-2 transition-all ${tempFilter === v ? 'bg-terracotta-500 border-terracotta-500 text-white' : 'bg-white border-sand text-stone-600 hover:border-terracotta-300'}`}>
-                  {lbl}
-                </button>
-              ))}
+            {/* Header */}
+            <div className="px-6 mb-7">
+              <p className="text-xs font-semibold text-terracotta-500 uppercase tracking-widest mb-1">Your Coffee</p>
+              <h2 className="font-serif text-3xl text-stone-800 leading-tight">What are you having?</h2>
+              <p className="text-stone-500 text-sm mt-1">Build your cup — we'll adjust the blend to its size</p>
             </div>
 
-            {loadErr ? (
-              <div className="bg-red-50 rounded-2xl p-4 mb-5 border border-red-200">
-                <p className="text-red-600 text-sm font-medium">Beverage menu unavailable</p>
-                <p className="text-red-400 text-xs mt-1">Make sure server.py is running, or skip to see your blend without a size filter.</p>
+            {/* Error */}
+            {loadErr && (
+              <div className="mx-6 mb-6 px-4 py-4 rounded-2xl bg-red-50 border border-red-200">
+                <p className="text-red-600 text-sm font-semibold">Menu unavailable</p>
+                <p className="text-red-400 text-xs mt-1">Make sure server.py is running.</p>
+                <button onClick={() => onSelect(null)} className="mt-3 text-xs text-red-400 underline">Skip →</button>
               </div>
-            ) : !beverages ? (
+            )}
+
+            {/* Loading */}
+            {!beverages && !loadErr && (
               <div className="flex justify-center py-10">
                 <div className="w-8 h-8 rounded-full border-4 border-terracotta-200 border-t-terracotta-500 animate-spin" />
               </div>
-            ) : (
-              <div className="space-y-2 mb-5">
-                {Object.entries(grouped).map(([type, items]) => {
-                  const meta = DRINK_META[type] || { label: type, emoji: '☕' };
-                  return (
-                    <div key={type} className="bg-white rounded-2xl border border-sand shadow-sm">
-                      <div className="flex items-center gap-3 px-4 py-3">
-                        <span className="text-xl flex-shrink-0">{meta.emoji}</span>
-                        <span className="font-medium text-stone-700 text-sm flex-1">{meta.label}</span>
-                        <div className="flex gap-1.5">
-                          {items.map(bev => {
-                            const sm = SIZE_META[bev.size] || { color: '#94A3B8', desc: '' };
-                            const isSel = selected && selected.uuid === bev.uuid;
-                            return (
-                              <button key={bev.uuid} onClick={() => setSelected(isSel ? null : bev)}
-                                className="px-3 py-1.5 rounded-xl text-xs font-bold border-2 transition-all"
-                                style={isSel
-                                  ? { background: sm.color, borderColor: sm.color, color: 'white' }
-                                  : { background: sm.color + '18', borderColor: sm.color + '70', color: sm.color }}>
-                                {bev.size}
-                              </button>
-                            );
-                          })}
-                        </div>
+            )}
+
+            {beverages && (<>
+
+              {/* ── Step 1 · Category ─────────────────────────────── */}
+              <div className="px-6 mb-7">
+                <p className="text-xs font-semibold text-stone-400 uppercase tracking-widest mb-3">
+                  <span className="inline-flex w-5 h-5 rounded-full items-center justify-center mr-1.5 text-white text-[10px] font-bold" style={{ background: '#D4603A' }}>1</span>
+                  Category
+                </p>
+                <div className="grid grid-cols-3 gap-3">
+                  {Object.entries(CATEGORY_GROUPS).map(([id, c]) => {
+                    const sel = category === id;
+                    return (
+                      <button key={id} onClick={() => pickCat(id)}
+                        className="rounded-2xl pt-4 pb-3 px-2 flex flex-col items-center gap-1 border-2 transition-all active:scale-95"
+                        style={{
+                          background:   sel ? c.bg : 'white',
+                          borderColor:  sel ? c.color : '#E8E0D0',
+                          opacity:      category && !sel ? 0.4 : 1,
+                        }}>
+                        <span className="text-3xl leading-none">{c.icon}</span>
+                        <span className="text-xs font-bold mt-1" style={{ color: sel ? c.color : '#57534e' }}>{c.label}</span>
+                        <span className="text-[10px] text-stone-400 text-center leading-tight">{c.desc}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* ── Step 2 · Coffee ───────────────────────────────── */}
+              {category && (
+                <div ref={drinkRef} className="px-6 mb-7">
+                  <p className="text-xs font-semibold text-stone-400 uppercase tracking-widest mb-3">
+                    <span className="inline-flex w-5 h-5 rounded-full items-center justify-center mr-1.5 text-white text-[10px] font-bold" style={{ background: '#D4603A' }}>2</span>
+                    Coffee
+                  </p>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    {availTypes.map(t => {
+                      const meta = DRINK_META[t] || { label: t, emoji: '☕' };
+                      const sel  = drinkType === t;
+                      return (
+                        <button key={t} onClick={() => pickDrink(t)}
+                          className="rounded-2xl p-4 flex items-center gap-3 border-2 text-left transition-all active:scale-95"
+                          style={{ background: sel ? cat.bg : 'white', borderColor: sel ? cat.color : '#E8E0D0' }}>
+                          <span className="text-2xl flex-shrink-0">{meta.emoji}</span>
+                          <span className="text-sm font-semibold leading-snug" style={{ color: sel ? cat.color : '#44403c' }}>{meta.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* ── Step 3 · Size ─────────────────────────────────── */}
+              {drinkType && (
+                <div ref={sizeRef} className="px-6 mb-7">
+                  <p className="text-xs font-semibold text-stone-400 uppercase tracking-widest mb-3">
+                    <span className="inline-flex w-5 h-5 rounded-full items-center justify-center mr-1.5 text-white text-[10px] font-bold" style={{ background: '#D4603A' }}>3</span>
+                    Size
+                  </p>
+                  <div className="flex gap-2.5">
+                    {availSizes.map(s => {
+                      const sm  = SIZE_META[s] || { color: '#94A3B8', ml: '' };
+                      const sel = size === s;
+                      return (
+                        <button key={s} onClick={() => pickSize(s)}
+                          className="flex-1 py-4 rounded-2xl border-2 flex flex-col items-center gap-1 transition-all active:scale-95"
+                          style={{ background: sel ? sm.color + '20' : 'white', borderColor: sel ? sm.color : '#E8E0D0' }}>
+                          <span className="text-base font-black" style={{ color: sel ? sm.color : '#78716C' }}>{s}</span>
+                          <span className="text-[10px] text-stone-400 leading-none">{sm.ml}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {size && SIZE_META[size] && (
+                    <p className="mt-2.5 text-xs text-stone-400 flex items-center gap-1.5">
+                      <span>{SIZE_META[size].badge}</span> {SIZE_META[size].desc}
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* ── Step 4 · Customise ────────────────────────────── */}
+              {showCustomize && (
+                <div ref={custRef} className="px-6 mb-7 space-y-5">
+                  <p className="text-xs font-semibold text-stone-400 uppercase tracking-widest">
+                    <span className="inline-flex w-5 h-5 rounded-full items-center justify-center mr-1.5 text-white text-[10px] font-bold" style={{ background: '#D4603A' }}>4</span>
+                    Customise
+                  </p>
+
+                  {/* Origin */}
+                  {availOrigins.length > 0 && (
+                    <div>
+                      <p className="text-xs text-stone-500 font-semibold uppercase tracking-wide mb-2.5">☕ Origin</p>
+                      <div className="flex flex-wrap gap-2">
+                        {availOrigins.map(o => {
+                          const om  = ORIGINS_META[o] || { flag: '🌍', note: '' };
+                          const sel = origin === o;
+                          return (
+                            <button key={o} onClick={() => setOrigin(sel ? null : o)}
+                              className="px-4 py-3 rounded-2xl border-2 flex items-center gap-2.5 transition-all active:scale-95"
+                              style={{ background: sel ? '#FDF4F0' : 'white', borderColor: sel ? '#D4603A' : '#E8E0D0' }}>
+                              <span className="text-xl leading-none">{om.flag}</span>
+                              <div className="text-left">
+                                <p className="text-xs font-bold leading-tight" style={{ color: sel ? '#D4603A' : '#44403c' }}>{o}</p>
+                                <p className="text-[10px] text-stone-400 leading-none">{om.note}</p>
+                              </div>
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
-                  );
-                })}
-              </div>
-            )}
+                  )}
 
-            {/* Size legend */}
-            <div className="rounded-2xl border border-sand p-4 mb-5" style={{ background: '#F5F0E8' }}>
-              <p className="text-xs font-semibold text-stone-500 uppercase tracking-widest mb-3">Size guide</p>
-              <div className="space-y-2">
-                {Object.entries(SIZE_META).map(([size, sm]) => (
-                  <div key={size} className="flex items-center gap-3">
-                    <span className="text-xs font-bold w-7 text-center py-0.5 rounded-md flex-shrink-0"
-                          style={{ background: sm.color + '22', color: sm.color }}>{size}</span>
-                    <span className="text-xs text-stone-500 flex-1">{sm.ml} — {sm.desc}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+                  {/* Milk */}
+                  {availMilks.length > 0 && (
+                    <div>
+                      <p className="text-xs text-stone-500 font-semibold uppercase tracking-wide mb-2.5">🥛 Milk</p>
+                      <div className="flex gap-2">
+                        {availMilks.map(m => {
+                          const icon = m === 'Oat' ? '🌾' : '🥛';
+                          const lbl  = m === 'Oat' ? 'Oat Milk' : 'Dairy';
+                          const sel  = milk === m;
+                          return (
+                            <button key={m} onClick={() => setMilk(sel ? null : m)}
+                              className="flex-1 py-3.5 rounded-xl border-2 flex items-center justify-center gap-2 transition-all active:scale-95"
+                              style={{ background: sel ? '#FDF4F0' : 'white', borderColor: sel ? '#D4603A' : '#E8E0D0' }}>
+                              <span className="text-lg">{icon}</span>
+                              <span className="text-sm font-semibold" style={{ color: sel ? '#D4603A' : '#57534e' }}>{lbl}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
 
-            {/* Selected info */}
-            {selected && (
-              <div className="mb-4 px-4 py-3 rounded-2xl border-2 border-terracotta-200 bg-terracotta-50 flex items-center gap-3">
-                <span className="text-xl">{(DRINK_META[selected.type] || {}).emoji || '☕'}</span>
-                <div>
-                  <p className="font-semibold text-terracotta-700 text-sm">
-                    {(DRINK_META[selected.type] || { label: selected.type }).label} · {selected.size}
-                  </p>
-                  <p className="text-xs text-terracotta-500">{SIZE_META[selected.size]?.desc}</p>
+                  {/* Syrup */}
+                  {availSyrups.length > 1 && (
+                    <div>
+                      <p className="text-xs text-stone-500 font-semibold uppercase tracking-wide mb-2.5">🍫 Syrup</p>
+                      <div className="flex flex-wrap gap-2">
+                        {availSyrups.map(s => {
+                          const sel = syrup === s.id;
+                          return (
+                            <button key={s.id} onClick={() => setSyrup(s.id)}
+                              className="px-4 py-2.5 rounded-xl border-2 flex items-center gap-1.5 transition-all active:scale-95"
+                              style={{ background: sel ? '#FDF4F0' : 'white', borderColor: sel ? '#D4603A' : '#E8E0D0' }}>
+                              <span className="text-base leading-none">{s.icon}</span>
+                              <span className="text-xs font-semibold" style={{ color: sel ? '#D4603A' : '#57534e' }}>{s.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Extra shot toggle */}
+                  {hasXShot && (
+                    <div>
+                      <p className="text-xs text-stone-500 font-semibold uppercase tracking-wide mb-2.5">⚡ Extra</p>
+                      <button onClick={() => setXShot(x => !x)}
+                        className="w-full flex items-center gap-3 px-4 py-4 rounded-2xl border-2 transition-all active:scale-95"
+                        style={{ background: xShot ? '#FDF4F0' : 'white', borderColor: xShot ? '#D4603A' : '#E8E0D0' }}>
+                        <span className="text-xl">{xShot ? '⚡' : '☕'}</span>
+                        <div className="flex-1 text-left">
+                          <p className="text-sm font-semibold" style={{ color: xShot ? '#D4603A' : '#44403c' }}>
+                            {xShot ? 'Extra shot added' : 'Add an extra shot'}
+                          </p>
+                          <p className="text-xs text-stone-400 mt-0.5">Double the espresso intensity</p>
+                        </div>
+                        <div className="w-11 h-6 rounded-full relative flex-shrink-0"
+                             style={{ background: xShot ? '#D4603A' : '#E8E0D0', transition: 'background 0.2s' }}>
+                          <div className="absolute top-0.5 w-5 h-5 bg-white rounded-full shadow"
+                               style={{ left: xShot ? '22px' : '2px', transition: 'left 0.2s' }} />
+                        </div>
+                      </button>
+                    </div>
+                  )}
                 </div>
-                <button onClick={() => setSelected(null)} className="ml-auto p-1 rounded-full hover:bg-terracotta-100">
-                  <L.X size={14} color="#D4603A" />
-                </button>
-              </div>
-            )}
+              )}
 
-            <div className="flex gap-3">
-              <button onClick={() => onSelect(null)}
-                className="px-5 py-4 rounded-2xl border-2 border-sand text-stone-500 text-sm font-medium hover:border-stone-300 transition-colors flex-shrink-0">
-                Skip
-              </button>
-              <button onClick={() => onSelect(selected)}
-                className="flex-1 py-4 rounded-2xl bg-terracotta-500 text-white font-semibold text-base hover:bg-terracotta-600 active:scale-95 transition-all">
-                {selected ? 'Calculate My Blend →' : 'Continue →'}
-              </button>
-            </div>
+              {/* ── Order summary + CTA ───────────────────────────── */}
+              <div className="px-6">
+                {summaryParts.length >= 2 && (
+                  <div className="mb-4 px-4 py-3 rounded-2xl border border-sand" style={{ background: '#F5F0E8' }}>
+                    <p className="text-xs text-stone-400 mb-1.5 font-semibold uppercase tracking-wide">Your order</p>
+                    <div className="flex items-center flex-wrap gap-1.5">
+                      <span className="text-lg">{DRINK_META[drinkType]?.emoji || '☕'}</span>
+                      {summaryParts.map((p, i) => (
+                        <React.Fragment key={i}>
+                          {i > 0 && <span className="text-stone-300 text-xs">·</span>}
+                          <span className="text-xs font-semibold text-stone-700">{p}</span>
+                        </React.Fragment>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                <div className="flex gap-3">
+                  <button onClick={() => onSelect(null)}
+                    className="px-5 py-4 rounded-2xl border-2 border-sand text-stone-500 text-sm font-medium hover:border-stone-300 transition-colors flex-shrink-0">
+                    Skip
+                  </button>
+                  <button
+                    onClick={() => matched ? onSelect({ ...matched }) : onSelect(null)}
+                    disabled={!size}
+                    className="flex-1 py-4 rounded-2xl font-semibold text-base transition-all active:scale-95"
+                    style={{
+                      background: size ? 'linear-gradient(135deg,#D4603A,#B84E2E)' : '#E8E0D0',
+                      color: size ? 'white' : '#A8A29E',
+                    }}>
+                    {isReady ? 'Calculate My Blend →'
+                      : drinkType ? 'Pick a size →'
+                      : category  ? 'Pick a coffee →'
+                      :             'Start above ↑'}
+                  </button>
+                </div>
+              </div>
+
+            </>)}
           </div>
         </ScreenWrapper>
       );
@@ -1675,15 +1916,27 @@
                 ? `${totalMl.toFixed(1)} mL per serving · ${entries.length} active premix${entries.length !== 1 ? 'es' : ''}`
                 : engineResult && !engineResult.error ? 'No premixes active for this profile right now' : 'Run server.py to generate your recommendation'}
             </p>
-            {selectedBeverage && (
-              <div className="mt-3 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border border-terracotta-200 bg-white/60">
-                <span className="text-sm">{(DRINK_META[selectedBeverage.type] || {}).emoji || '☕'}</span>
-                <span className="text-xs font-semibold text-terracotta-700">
-                  {(DRINK_META[selectedBeverage.type] || { label: selectedBeverage.type }).label} · {selectedBeverage.size}
-                </span>
-                <span className="text-xs text-stone-400">· {SIZE_META[selectedBeverage.size]?.desc || selectedBeverage.size}</span>
-              </div>
-            )}
+            {selectedBeverage && (() => {
+              const bev = selectedBeverage;
+              const parts = [
+                `${(DRINK_META[bev.type] || { label: bev.type }).label} · ${bev.size}`,
+                bev.origin && ORIGINS_META[bev.origin] ? `${ORIGINS_META[bev.origin].flag} ${bev.origin}` : null,
+                bev.milk === 'Oat' ? '🌾 Oat' : bev.milk === 'Dairy' ? '🥛 Dairy' : null,
+                bev.flavor && bev.flavor !== 'none' ? (SYRUPS_LIST.find(s => s.id === bev.flavor)?.icon + ' ' + bev.flavor) : null,
+                bev.extra_shot ? '⚡ +1 shot' : null,
+              ].filter(Boolean);
+              return (
+                <div className="mt-3 flex flex-wrap items-center gap-1.5 px-3 py-2 rounded-xl border border-terracotta-200 bg-white/70">
+                  <span className="text-base leading-none">{(DRINK_META[bev.type] || {}).emoji || '☕'}</span>
+                  {parts.map((p, i) => (
+                    <React.Fragment key={i}>
+                      {i > 0 && <span className="text-terracotta-200 text-xs">·</span>}
+                      <span className="text-xs font-semibold text-terracotta-700">{p}</span>
+                    </React.Fragment>
+                  ))}
+                </div>
+              );
+            })()}
           </div>
 
           {/* Donut chart */}
