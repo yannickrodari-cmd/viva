@@ -1,0 +1,2248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Viva Brew Onboarding</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (typeof tailwind !== "undefined") {
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FAFAF8',
+            terracotta: {
+              50: '#FDF4F0',
+              100: '#FAE5DC',
+              200: '#F4C9B5',
+              300: '#ECA98C',
+              400: '#E08462',
+              500: '#D4603A',
+              600: '#B84E2E',
+              700: '#943D24',
+            },
+            sage: {
+              50: '#F2F5F0',
+              100: '#E2EAD9',
+              200: '#C3D5B2',
+              300: '#9FBD87',
+              400: '#7BA45D',
+              500: '#5E8A3F',
+              600: '#4A6E31',
+              700: '#375224',
+            },
+            oat: '#F5F0E8',
+            sand: '#E8E0D0',
+          },
+          fontFamily: {
+            serif: ['"DM Serif Display"', 'Georgia', 'serif'],
+            sans: ['"DM Sans"', 'system-ui', 'sans-serif'],
+          },
+          borderRadius: {
+            '2xl': '16px',
+            '3xl': '24px',
+          },
+        }
+      }
+    }
+    } // end tailwind guard
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/lucide-react@0.378.0/dist/umd/lucide-react.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #E8E0D0;
+      font-family: 'DM Sans', system-ui, sans-serif;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #root {
+      width: 100%;
+      max-width: 390px;
+      min-height: 100dvh;
+      background: #FAFAF8;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    @media (min-width: 390px) {
+      #root {
+        box-shadow: 0 0 60px rgba(0,0,0,0.15);
+      }
+    }
+    .screen-enter {
+      animation: slideUp 0.3s ease-out forwards;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .swipe-card {
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+    }
+    .swipe-card:active { cursor: grabbing; }
+    .pill-chip {
+      transition: all 0.15s ease;
+    }
+    .goal-card {
+      transition: all 0.15s ease;
+    }
+    .checkmark-circle {
+      stroke-dasharray: 166;
+      stroke-dashoffset: 166;
+      animation: strokeDraw 0.6s ease-out 0.3s forwards;
+    }
+    .checkmark-check {
+      stroke-dasharray: 48;
+      stroke-dashoffset: 48;
+      animation: strokeDraw 0.4s ease-out 0.9s forwards;
+    }
+    @keyframes strokeDraw {
+      to { stroke-dashoffset: 0; }
+    }
+    .progress-fill {
+      transition: width 0.4s ease-out;
+    }
+    .toast {
+      animation: toastIn 0.2s ease-out, toastOut 0.2s ease-in 2s forwards;
+    }
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes toastOut {
+      to { opacity: 0; transform: translateY(-8px); }
+    }
+    .vibe-check {
+      animation: vibeIn 0.4s ease-out forwards;
+    }
+    @keyframes vibeIn {
+      from { opacity: 0; transform: scale(0.85); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .animate-fadeIn {
+      animation: fadeIn 0.2s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/javascript">
+    // Check that required libraries loaded
+    if (typeof React === 'undefined' || typeof ReactDOM === 'undefined') {
+      document.getElementById('root').innerHTML = [
+        '<div style="font-family:system-ui,sans-serif;padding:40px;max-width:480px;margin:40px auto;background:#fff;border-radius:16px;border:2px solid #F4C9B5">',
+        '<h2 style="color:#D4603A;margin:0 0 12px">Viva Brew — Internet connection required</h2>',
+        '<p style="color:#555;margin:0 0 16px;line-height:1.6">This app loads its libraries (React, Tailwind, icons) from CDN. Please open in a browser with internet access.</p>',
+        '</div>'
+      ].join('');
+      throw new Error('React not loaded from CDN');
+    }
+
+"use strict";
+var __rest = (this && this.__rest) || function (s, e) {
+    var t = {};
+    for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p) && e.indexOf(p) < 0)
+        t[p] = s[p];
+    if (s != null && typeof Object.getOwnPropertySymbols === "function")
+        for (var i = 0, p = Object.getOwnPropertySymbols(s); i < p.length; i++) {
+            if (e.indexOf(p[i]) < 0 && Object.prototype.propertyIsEnumerable.call(s, p[i]))
+                t[p[i]] = s[p[i]];
+        }
+    return t;
+};
+/// <reference types="react" />
+const { useState, useReducer, useRef, useEffect, useCallback } = React;
+const L = LucideReact;
+// ─── Helpers ─────────────────────────────────────────────────────────────
+function getCurrentMoment() {
+    const h = new Date().getHours();
+    if (h >= 4 && h < 12)
+        return 'morning';
+    if (h >= 12 && h < 18)
+        return 'afternoon';
+    return 'evening';
+}
+// ─── Offline Engine ──────────────────────────────────────────────────────
+const PREMIX_CATALOGUE_JS = {
+    FOCUS: { description: 'Cognitive performance', claim: 'Niacin and Pantothenic Acid', step: 0.5, ingredients: [{ id: 'vitamin_b3', conc: 0.80, unit: 'g/L' }, { id: 'vitamin_b5', conc: 0.30, unit: 'g/L' }] },
+    IMMUNE: { description: 'Against colds & stay at your best', claim: 'B12 and Zinc', step: 0.5, ingredients: [{ id: 'vitamin_b12', conc: 0.15, unit: 'mg/L' }, { id: 'zinc', conc: 0.30, unit: 'g/L' }] },
+    BALANCE: { description: 'Gut health & inner balance', claim: 'Fibres and Calcium', step: 5.0, ingredients: [{ id: 'fiber', conc: 210.0, unit: 'g/L' }, { id: 'calcium', conc: 8.0, unit: 'g/L' }] },
+    ENERGY: { description: 'Alertness and energy metabolism', claim: 'Caffeine Boost and Vitamin B6', step: 0.5, ingredients: [{ id: 'caffeine', conc: 6.0, unit: 'g/L' }, { id: 'vitamin_b6', conc: 70.0, unit: 'mg/L' }] },
+    RELAX: { description: 'Indulgence and stress relief', claim: 'Magnesium and Cocoa Extract', step: 0.5, ingredients: [{ id: 'magnesium', conc: 11.0, unit: 'g/L' }, { id: 'cocoa_extract', conc: 10.0, unit: 'g/L' }] },
+};
+const PREMIX_CONSTRAINTS_JS = {
+    FOCUS: { min: 0.5, max: 5.0, step: 0.5 }, IMMUNE: { min: 0.5, max: 5.0, step: 0.5 },
+    BALANCE: { min: 5.0, max: 30.0, step: 5.0 }, ENERGY: { min: 0.5, max: 5.0, step: 0.5 }, RELAX: { min: 0.5, max: 5.0, step: 0.5 },
+};
+const DAILY_UL_JS = {
+    caffeine: { ul_mg: 400, display: 'Caffeine', warn_pct: 75 },
+    vitamin_b3: { ul_mg: 35, display: 'Niacin (B3)', warn_pct: 75 },
+    vitamin_b6: { ul_mg: 25, display: 'Vitamin B6', warn_pct: 75 },
+    zinc: { ul_mg: 25, display: 'Zinc', warn_pct: 75 },
+    magnesium: { ul_mg: 250, display: 'Magnesium (supp.)', warn_pct: 75 },
+    calcium: { ul_mg: 2500, display: 'Calcium', warn_pct: 80 },
+};
+const NRV_DATA_JS = {
+    vitamin_b3: { ref: 16, unit: 'mg', display: 'Vitamin B3 (Niacin)' },
+    vitamin_b5: { ref: 6, unit: 'mg', display: 'Vitamin B5 (Pantothenic Acid)' },
+    vitamin_b12: { ref: 2.5, unit: 'µg', display: 'Vitamin B12' },
+    zinc: { ref: 10, unit: 'mg', display: 'Zinc' },
+    magnesium: { ref: 375, unit: 'mg', display: 'Magnesium' },
+    calcium: { ref: 800, unit: 'mg', display: 'Calcium' },
+    vitamin_b6: { ref: 1.4, unit: 'mg', display: 'Vitamin B6' },
+};
+const NRV_ANNEX_XIII_JS = new Set(['vitamin_b3', 'vitamin_b5', 'vitamin_b12', 'zinc', 'magnesium', 'calcium', 'vitamin_b6']);
+const GOAL_MAP_JS = { 'sleep:quality': 'sleep_goal', 'stress_management': 'stress_goal', 'mental_performance': 'mental_goal', 'sport_performance': 'sport_goal', 'weight_management': 'weight_goal' };
+const MOMENT_MAP_JS = { morning: 'morning', afternoon: 'afternoon', evening: 'evening', weekend: 'weekends' };
+const DIET_MAP_JS = { halal: 'halal', kosher: 'kosher', vegan: 'vegan', 'low carb': 'low_carb' };
+const SENS_MAP_JS = { lactose: 'lactose', nuts: 'nuts', soy: 'soy' };
+const HEALTH_MAP_JS = { pregnant: 'pregnant', lactating: 'lactating', diabetes: 'diabetes', 'caffeine sensitivity': 'caffeine_sensitivity' };
+const WEEKDAY_KW_JS = [['office', 'office_work'], ['desk', 'office_work'], ['commut', 'office_work'], ['remote', 'remote_work'], ['work from home', 'remote_work'], ['wfh', 'remote_work'], ['physical', 'physical_work'], ['manual', 'physical_work'], ['meeting', 'meetings'], ['outside', 'outside_work'], ['outdoor', 'outside_work'], ['field', 'outside_work'], ['study', 'studying'], ['student', 'studying'], ['home care', 'home_care'], ['childcare', 'home_care']];
+const LIFESTYLE_KW_JS = [['gym', 'athlete'], ['sport', 'athlete'], ['athlete', 'athlete'], ['running', 'endurance_sport'], ['cycling', 'endurance_sport'], ['swimming', 'endurance_sport'], ['endurance', 'endurance_sport'], ['marathon', 'endurance_sport'], ['weight', 'strength_sport'], ['strength', 'strength_sport'], ['lifting', 'strength_sport'], ['yoga', 'self_care'], ['meditation', 'self_care'], ['read', 'reading'], ['book', 'reading'], ['creative', 'creative_activity'], ['art', 'creative_activity'], ['music', 'creative_activity'], ['garden', 'gardening'], ['hik', 'hiking'], ['walk', 'casual_walk'], ['active', 'active'], ['indulg', 'indulgence'], ['home', 'housework']];
+function kwFlags(text, kwList) {
+    const t = (text || '').toLowerCase();
+    const r = {};
+    for (const [kw, flag] of kwList)
+        if (t.includes(kw))
+            r[flag] = true;
+    return r;
+}
+function normalizeOffline(profile) {
+    const goalsRaw = profile.goals || [], benefitsRaw = profile.benefits || {}, dietaryRaw = profile.dietary || {};
+    const bio = profile.biometrics || {}, activityRaw = profile.activity || {}, userRaw = profile.user || {};
+    const userGoals = {};
+    for (const v of Object.values(GOAL_MAP_JS))
+        userGoals[v] = false;
+    for (const [k, v] of Object.entries(GOAL_MAP_JS))
+        if (goalsRaw.includes(k))
+            userGoals[v] = true;
+    const userBenefits = [];
+    let bid = 1;
+    for (const [mk, em] of Object.entries(MOMENT_MAP_JS)) {
+        const needs = benefitsRaw[mk] || [];
+        if (needs.length > 0)
+            userBenefits.push({ benefit_id: bid++, moment: [em], energy_boost: needs.includes('active_energetic'), mental_focus: needs.includes('mental_focus'), good_mood: needs.includes('mood_vibes'), relaxation: needs.includes('relaxation') });
+    }
+    const allD = new Set([...(dietaryRaw.diets || []), ...(dietaryRaw.sensitivities || []), ...(dietaryRaw.health || [])].map(x => x.toLowerCase()));
+    const userDietary = {};
+    for (const [k, v] of Object.entries(DIET_MAP_JS))
+        userDietary[v] = allD.has(k);
+    for (const [k, v] of Object.entries(SENS_MAP_JS))
+        userDietary[v] = allD.has(k);
+    for (const [k, v] of Object.entries(HEALTH_MAP_JS))
+        userDietary[v] = allD.has(k);
+    return {
+        user: { name: userRaw.name || '', email: userRaw.email || '', age: bio.age, gender: bio.gender },
+        user_goals: userGoals, user_dietary: userDietary,
+        user_activity: { week_day_activity: kwFlags(activityRaw.weekday || '', WEEKDAY_KW_JS), lifestyle: kwFlags(activityRaw.lifestyle || '', LIFESTYLE_KW_JS) },
+        user_integrations: { wearable_connected: Boolean(userRaw.wearable_connected) },
+        user_benefits: userBenefits, daily_checkin: {}, wearable_data: {},
+    };
+}
+function scoreToMl(score, premix) {
+    const { min, max, step } = PREMIX_CONSTRAINTS_JS[premix];
+    const minD = Math.ceil(min / step), maxD = Math.floor(max / step);
+    if (score < 2.5)
+        return 0;
+    const t = Math.min((score - 2.5) / 12.5, 1.0);
+    return (minD + Math.round(t * (maxD - minD))) * step;
+}
+function computeOfflineRecommendation(data) {
+    var _a, _b, _c;
+    const h = new Date().getHours(), dow = new Date().getDay(), month = new Date().getMonth() + 1;
+    const moment = h >= 4 && h < 12 ? 'morning' : h >= 12 && h < 18 ? 'afternoon' : 'evening';
+    const dayType = dow === 0 || dow === 6 ? 'weekend' : 'weekday';
+    const isWinter = month <= 2 || month === 12;
+    const goals = data.user_goals || {}, dietary = data.user_dietary || {}, checkin = data.daily_checkin || {};
+    const wdata = ((_a = data.user_integrations) === null || _a === void 0 ? void 0 : _a.wearable_connected) ? (data.wearable_data || {}) : {};
+    const user = data.user || {};
+    const lifestyle = ((_b = data.user_activity) === null || _b === void 0 ? void 0 : _b.lifestyle) || {}, workDay = ((_c = data.user_activity) === null || _c === void 0 ? void 0 : _c.week_day_activity) || {};
+    const sleep_h = wdata.sleep_duration || 7, steps = wdata.steps || 7000, stress_lvl = wdata.stress_lvl || 5;
+    const age = user.age || 30, isLeisure = moment === 'evening' || dayType === 'weekend';
+    const tags = new Set([moment, 'all', dayType === 'weekend' ? 'weekends' : '']);
+    const activeBen = {};
+    for (const b of (data.user_benefits || [])) {
+        const m = Array.isArray(b.moment) ? b.moment : [b.moment || 'all'];
+        if (m.some(x => tags.has(x)))
+            for (const k of ['energy_boost', 'mental_focus', 'good_mood', 'relaxation'])
+                if (b[k])
+                    activeBen[k] = true;
+    }
+    const sc = { FOCUS: 0, IMMUNE: 0, BALANCE: 0, ENERGY: 0, RELAX: 0 };
+    const bd = { FOCUS: [], IMMUNE: [], BALANCE: [], ENERGY: [], RELAX: [] };
+    const blk = { FOCUS: [], IMMUNE: [], BALANCE: [], ENERGY: [], RELAX: [] };
+    const add = (p, v, n) => { sc[p] += v; bd[p].push(`${v >= 0 ? '+' : ''}${v.toFixed(1)} ${n}`); };
+    const nul = (p, n) => { blk[p].push(n); bd[p].push(`*0 ${n}`); };
+    // FOCUS
+    if (goals.mental_goal)
+        add('FOCUS', 3.0, 'mental goal');
+    if (goals.stress_goal)
+        add('FOCUS', 1.0, 'stress goal');
+    if (checkin.fatigued && (moment === 'morning' || moment === 'afternoon'))
+        add('FOCUS', 2.0, 'fatigued');
+    if (checkin.stressed)
+        add('FOCUS', 1.0, 'stressed');
+    if (activeBen.mental_focus)
+        add('FOCUS', 3.0, 'benefit:mental_focus');
+    if (sleep_h < 6)
+        add('FOCUS', 2.0, 'sleep<6h');
+    else if (sleep_h < 7)
+        add('FOCUS', 1.0, 'sleep<7h');
+    if (moment === 'morning')
+        add('FOCUS', 1.0, 'morning');
+    if (moment === 'afternoon')
+        add('FOCUS', 2.0, 'afternoon dip');
+    if (moment === 'evening')
+        add('FOCUS', -4.0, 'evening wind-down');
+    if (isLeisure && lifestyle.creative_activity)
+        add('FOCUS', 2.0, 'creative activity');
+    if (isLeisure && lifestyle.reading)
+        add('FOCUS', 1.5, 'reading');
+    if (age >= 25 && age <= 50)
+        add('FOCUS', 0.5, `age ${age}`);
+    if (workDay.studying)
+        add('FOCUS', 3.0, 'studying');
+    if (workDay.meetings)
+        add('FOCUS', 2.5, 'meetings');
+    if (workDay.office_work)
+        add('FOCUS', 2.0, 'office work');
+    if (workDay.remote_work)
+        add('FOCUS', 2.0, 'remote work');
+    if (dietary.pregnant)
+        nul('FOCUS', 'pregnant');
+    // IMMUNE
+    if (checkin.not_well)
+        add('IMMUNE', 5.0, 'not well');
+    if (checkin.stressed)
+        add('IMMUNE', 2.0, 'stressed');
+    if (sleep_h < 6)
+        add('IMMUNE', 2.0, 'sleep<6h');
+    else if (sleep_h < 7)
+        add('IMMUNE', 1.0, 'sleep<7h');
+    if (stress_lvl > 7)
+        add('IMMUNE', 1.0, `stress_lvl=${stress_lvl}`);
+    if (steps < 3000)
+        add('IMMUNE', 0.5, `steps=${steps}`);
+    if (isWinter)
+        add('IMMUNE', 3.0, 'winter');
+    if (age > 55)
+        add('IMMUNE', 1.5, `age ${age}`);
+    else if (age > 45)
+        add('IMMUNE', 0.5, `age ${age}`);
+    if (age < 18)
+        add('IMMUNE', 1.0, `age ${age}`);
+    if (workDay.outside_work)
+        add('IMMUNE', 1.0, 'outside work');
+    if (workDay.physical_work)
+        add('IMMUNE', 0.5, 'physical work');
+    // BALANCE
+    if (goals.weight_goal)
+        add('BALANCE', 3.0, 'weight goal');
+    if (goals.stress_goal)
+        add('BALANCE', 1.0, 'stress goal');
+    if (checkin.stressed)
+        add('BALANCE', 1.5, 'stressed');
+    if (checkin.not_well)
+        add('BALANCE', 1.0, 'not well');
+    if (activeBen.good_mood)
+        add('BALANCE', 2.0, 'benefit:good_mood');
+    if (isLeisure && lifestyle.reading)
+        add('BALANCE', 1.0, 'reading');
+    if (isLeisure && lifestyle.creative_activity)
+        add('BALANCE', 2.0, 'creative activity');
+    if (isLeisure && lifestyle.self_care)
+        add('BALANCE', 1.0, 'self care');
+    if (isLeisure && lifestyle.indulgence)
+        add('BALANCE', 2.0, 'indulgence');
+    if (isLeisure && lifestyle.housework)
+        add('BALANCE', 1.0, 'housework');
+    if (isLeisure && lifestyle.casual_walk)
+        add('BALANCE', 1.0, 'casual walk');
+    if (isLeisure && lifestyle.gardening)
+        add('BALANCE', 1.0, 'gardening');
+    if (age > 50)
+        add('BALANCE', 1.5, `age ${age}`);
+    if (workDay.office_work)
+        add('BALANCE', 1.5, 'office work');
+    if (workDay.remote_work)
+        add('BALANCE', 1.0, 'remote work');
+    if (workDay.home_care)
+        add('BALANCE', 1.5, 'home care');
+    if (steps < 5000)
+        add('BALANCE', 1.0, `steps=${steps}`);
+    // ENERGY
+    if (goals.sport_goal)
+        add('ENERGY', 3.0, 'sport goal');
+    if (checkin.fatigued && (moment === 'morning' || moment === 'afternoon')) {
+        if (checkin.stressed)
+            add('ENERGY', 1.0, 'fatigued+stressed');
+        else
+            add('ENERGY', 4.0, 'fatigued');
+    }
+    if (checkin.not_well)
+        add('ENERGY', -3.0, 'not well');
+    if (activeBen.energy_boost)
+        add('ENERGY', 4.0, 'benefit:energy_boost');
+    if (activeBen.mental_focus)
+        add('ENERGY', 1.0, 'benefit:mental_focus');
+    if (sleep_h < 6)
+        add('ENERGY', 3.0, 'sleep<6h');
+    else if (sleep_h < 7)
+        add('ENERGY', 1.5, 'sleep<7h');
+    if (steps > 10000)
+        add('ENERGY', 1.0, `steps=${steps}`);
+    if (moment === 'morning')
+        add('ENERGY', 3.0, 'morning');
+    if (moment === 'afternoon')
+        add('ENERGY', 1.0, 'afternoon');
+    if (isLeisure && lifestyle.athlete)
+        add('ENERGY', 2.0, 'sport lifestyle');
+    if (isLeisure && lifestyle.endurance_sport)
+        add('ENERGY', 2.0, 'endurance sport');
+    if (isLeisure && lifestyle.strength_sport)
+        add('ENERGY', 2.0, 'strength sport');
+    if (isLeisure && lifestyle.active)
+        add('ENERGY', 1.0, 'active lifestyle');
+    if (isLeisure && lifestyle.hiking)
+        add('ENERGY', 1.0, 'hiking');
+    if (isLeisure && (lifestyle.housework || lifestyle.gardening || lifestyle.casual_walk))
+        add('ENERGY', 0.5, 'light activity');
+    if (workDay.physical_work)
+        add('ENERGY', 2.0, 'physical work');
+    if (workDay.outside_work)
+        add('ENERGY', 1.5, 'outside work');
+    if (workDay.studying)
+        add('ENERGY', 2.0, 'studying');
+    if (workDay.home_care)
+        add('ENERGY', 1.0, 'home care');
+    if (dietary.caffeine_sensitivity)
+        nul('ENERGY', 'caffeine sensitivity');
+    if (dietary.pregnant)
+        nul('ENERGY', 'pregnant');
+    if (moment === 'evening')
+        nul('ENERGY', 'evening (circadian)');
+    // RELAX
+    if (goals.stress_goal)
+        add('RELAX', 3.5, 'stress goal');
+    if (checkin.stressed)
+        add('RELAX', 4.0, 'check-in stressed');
+    if (goals.sleep_goal)
+        add('RELAX', 2.5, 'sleep goal');
+    if (goals.mental_goal)
+        add('RELAX', 1.0, 'mental goal');
+    if (checkin.fatigued)
+        add('RELAX', 1.0, 'fatigued');
+    if (checkin.not_well)
+        add('RELAX', 1.0, 'not well');
+    if (activeBen.relaxation)
+        add('RELAX', 4.0, 'benefit:relaxation');
+    if (activeBen.good_mood)
+        add('RELAX', 2.0, 'benefit:good_mood');
+    if (stress_lvl > 7)
+        add('RELAX', 2.0, `stress_lvl=${stress_lvl}`);
+    if (moment === 'evening' && sleep_h < 6)
+        add('RELAX', 2.0, 'sleep<6h');
+    else if (moment === 'evening' && sleep_h < 7)
+        add('RELAX', 1.0, 'sleep<7h');
+    if (moment === 'evening')
+        add('RELAX', 3.0, 'evening');
+    if (dayType === 'weekend')
+        add('RELAX', 1.0, 'weekends');
+    if (isWinter)
+        add('RELAX', 0.5, 'winter');
+    if (isLeisure && lifestyle.self_care)
+        add('RELAX', 2.0, 'self-care');
+    if (isLeisure && lifestyle.indulgence)
+        add('RELAX', 2.0, 'indulgence');
+    if (isLeisure && lifestyle.reading)
+        add('RELAX', 1.0, 'reading');
+    if (isLeisure && lifestyle.creative_activity)
+        add('RELAX', 1.0, 'creative activity');
+    if (moment === 'evening' && workDay.meetings)
+        add('RELAX', 2.0, 'meetings');
+    if (moment === 'evening' && workDay.office_work)
+        add('RELAX', 1.0, 'office work');
+    if (moment === 'evening' && workDay.outside_work)
+        add('RELAX', 1.0, 'outside work');
+    if (age > 45)
+        add('RELAX', 1.0, `age ${age}`);
+    if (dietary.pregnant)
+        nul('RELAX', 'pregnant');
+    // Cross-premix competition
+    const gap = sc.RELAX - sc.ENERGY;
+    if (gap > 3.0) {
+        const p = Math.min((gap - 3.0) * 0.5, 5.0);
+        add('ENERGY', -p, 'RELAX dominates');
+    }
+    if (gap < -5.0) {
+        const p = Math.min((-gap - 5.0) * 0.3, 3.0);
+        add('RELAX', -p, 'ENERGY dominates');
+    }
+    // Build result
+    const result = {};
+    for (const premix of Object.keys(PREMIX_CONSTRAINTS_JS)) {
+        let score = Math.max(sc[premix], 0);
+        if (blk[premix].length > 0)
+            score = 0;
+        const ml = scoreToMl(score, premix), cfg = PREMIX_CATALOGUE_JS[premix];
+        result[premix] = { doses: ml > 0 ? Math.round(ml / PREMIX_CONSTRAINTS_JS[premix].step) : 0, score: Math.round(score * 10) / 10, ml, breakdown: bd[premix], blocked_by: blk[premix], claim: cfg.claim, description: cfg.description };
+    }
+    return result;
+}
+const SIZE_CAPS_JS = { XS: 0, S: 10, M: 20, L: 30 };
+function applyCoffeeFilterOffline(result, beverage) {
+    if (!beverage)
+        return result;
+    const size = beverage.size;
+    if (!size)
+        return result;
+    const out = JSON.parse(JSON.stringify(result));
+    if (size === 'XS') {
+        for (const info of Object.values(out)) {
+            info.doses = 0;
+            info.ml = 0;
+            info.blocked_by = ['XS cup — no room'];
+        }
+        return out;
+    }
+    if (size === 'S' && out.BALANCE) {
+        out.BALANCE.doses = 0;
+        out.BALANCE.ml = 0;
+        out.BALANCE.blocked_by = ['S cup — BALANCE excluded (min 5 mL)'];
+    }
+    const cap = SIZE_CAPS_JS[size];
+    if (!cap)
+        return out;
+    while (true) {
+        const active = Object.entries(out).filter(([, v]) => { var _a; return !((_a = v.blocked_by) === null || _a === void 0 ? void 0 : _a.length) && v.ml > 0; });
+        if (!active.length)
+            break;
+        const total = active.reduce((s, [, v]) => s + v.ml, 0);
+        if (total <= cap)
+            break;
+        const scale = cap / total;
+        const belowMin = active.filter(([n, v]) => Math.floor(v.doses * scale) < Math.ceil(PREMIX_CONSTRAINTS_JS[n].min / PREMIX_CONSTRAINTS_JS[n].step));
+        if (belowMin.length > 0) {
+            for (const [n] of belowMin) {
+                out[n].doses = 0;
+                out[n].ml = 0;
+            }
+        }
+        else {
+            for (const [n, v] of active) {
+                const d = Math.floor(v.doses * scale);
+                out[n].doses = d;
+                out[n].ml = d * PREMIX_CONSTRAINTS_JS[n].step;
+            }
+            break;
+        }
+    }
+    return out;
+}
+function computeNutrientsOffline(recommendation) {
+    const totals = {}, srcs = {};
+    for (const [premix, info] of Object.entries(recommendation)) {
+        if ((info.ml || 0) <= 0 || (info.blocked_by || []).length > 0)
+            continue;
+        const cfg = PREMIX_CATALOGUE_JS[premix];
+        if (!cfg)
+            continue;
+        for (const ing of cfg.ingredients) {
+            const amt = ing.unit === 'g/L' ? ing.conc * info.ml : ing.conc * info.ml / 1000;
+            if (!totals[ing.id]) {
+                totals[ing.id] = 0;
+                srcs[ing.id] = [];
+            }
+            totals[ing.id] += amt;
+            srcs[ing.id].push({ premix, ingredient: ing.id, amount_mg: amt });
+        }
+    }
+    const result = {};
+    for (const [nid, amt] of Object.entries(totals)) {
+        let val;
+        if (amt >= 1000)
+            val = `${(amt / 1000).toFixed(1)} g`;
+        else if (amt >= 100)
+            val = `${amt.toFixed(0)} mg`;
+        else if (amt >= 10)
+            val = `${amt.toFixed(1)} mg`;
+        else if (amt >= 1)
+            val = `${amt.toFixed(2)} mg`;
+        else if (amt >= 0.1)
+            val = `${(amt * 1000).toFixed(0)} µg`;
+        else
+            val = `${(amt * 1000).toFixed(2)} µg`;
+        const nrvD = NRV_DATA_JS[nid];
+        let nrv_pct = null;
+        if (nrvD && NRV_ANNEX_XIII_JS.has(nid)) {
+            let a = amt;
+            if (nrvD.unit.includes('µg'))
+                a = amt * 1000;
+            else if (nrvD.unit === 'g')
+                a = amt / 1000;
+            nrv_pct = Math.round(a / nrvD.ref * 100);
+        }
+        result[nid] = { value: val, amount_mg: amt, display_name: (nrvD === null || nrvD === void 0 ? void 0 : nrvD.display) || nid.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()), nrv_percent: nrv_pct, sources: srcs[nid] };
+    }
+    return result;
+}
+// ─── localStorage Ledger ─────────────────────────────────────────────────
+const LEDGER_LS_KEY = 'viva_brew_daily_ledger';
+function getLocalLedger(email) {
+    const today = new Date().toISOString().slice(0, 10);
+    try {
+        const d = JSON.parse(localStorage.getItem(LEDGER_LS_KEY) || 'null');
+        if (d && d.date === today && d.email === email)
+            return d;
+    }
+    catch (_a) { }
+    return { date: today, email, events: [] };
+}
+function saveLocalLedger(ledger) { try {
+    localStorage.setItem(LEDGER_LS_KEY, JSON.stringify(ledger));
+}
+catch (_a) { } }
+function getLedgerTotals(events) {
+    const t = {};
+    for (const ev of events)
+        for (const [nid, amt] of Object.entries(ev.nutrients || {}))
+            t[nid] = (t[nid] || 0) + amt;
+    return t;
+}
+function ulAnalysisJS(totals) {
+    return Object.entries(DAILY_UL_JS).map(([nid, cfg]) => {
+        const amount = totals[nid] || 0, pct = cfg.ul_mg > 0 ? Math.round(amount / cfg.ul_mg * 1000) / 10 : 0;
+        const status = pct >= 100 ? 'exceeded' : pct >= cfg.warn_pct ? 'warning' : 'ok';
+        return { nutrient_id: nid, display: cfg.display, amount_mg: amount, ul_mg: cfg.ul_mg, ul_pct: pct, status };
+    });
+}
+function recordLocalDispense(email, recipe, moment) {
+    const ledger = getLocalLedger(email);
+    const nutrients = {};
+    for (const [premix, info] of Object.entries(recipe)) {
+        if ((info.ml || 0) <= 0)
+            continue;
+        const cfg = PREMIX_CATALOGUE_JS[premix];
+        if (!cfg)
+            continue;
+        for (const ing of cfg.ingredients) {
+            const a = ing.unit === 'g/L' ? ing.conc * info.ml : ing.conc * info.ml / 1000;
+            nutrients[ing.id] = (nutrients[ing.id] || 0) + a;
+        }
+    }
+    ledger.events.push({ timestamp: new Date().toISOString(), moment, recipe: Object.fromEntries(Object.entries(recipe).map(([n, i]) => [n, i.ml || 0])), nutrients });
+    saveLocalLedger(ledger);
+    return ledger;
+}
+function readLocalLedger(email) {
+    const ledger = getLocalLedger(email), totals = getLedgerTotals(ledger.events);
+    return { date: ledger.date, event_count: ledger.events.length, totals, analysis: ulAnalysisJS(totals) };
+}
+// ─── Mock Beverage Database ───────────────────────────────────────────────
+const MOCK_BEVERAGES = [
+    { type: 'espresso', size: 'XS', origin: '', milk: '', flavor: 'none', extra_shot: false, temp: 'warm', uuid: 'bev-espresso-xs' },
+    { type: 'espresso', size: 'S', origin: 'Colombia', milk: '', flavor: 'none', extra_shot: false, temp: 'warm', uuid: 'bev-espresso-s' },
+    { type: 'espresso', size: 'S', origin: 'Colombia', milk: '', flavor: 'none', extra_shot: true, temp: 'warm', uuid: 'bev-espresso-s-x' },
+    { type: 'americano 2', size: 'M', origin: 'Colombia', milk: '', flavor: 'none', extra_shot: false, temp: 'warm', uuid: 'bev-americano-m' },
+    { type: 'americano 2', size: 'L', origin: 'Brazil', milk: '', flavor: 'none', extra_shot: false, temp: 'warm', uuid: 'bev-americano-l' },
+    { type: 'cappuccino', size: 'S', origin: 'Colombia', milk: 'Dairy', flavor: 'none', extra_shot: false, temp: 'warm', uuid: 'bev-cappuccino-s' },
+    { type: 'cappuccino', size: 'M', origin: 'Colombia', milk: 'Dairy', flavor: 'none', extra_shot: false, temp: 'warm', uuid: 'bev-cappuccino-m' },
+    { type: 'flat white', size: 'M', origin: 'Colombia', milk: 'Oat', flavor: 'none', extra_shot: false, temp: 'warm', uuid: 'bev-flatwhite-m' },
+    { type: 'caffè latte', size: 'L', origin: 'Colombia', milk: 'Dairy', flavor: 'none', extra_shot: false, temp: 'warm', uuid: 'bev-latte-l' },
+    { type: 'caffè latte', size: 'L', origin: 'Colombia', milk: 'Oat', flavor: 'caramel', extra_shot: false, temp: 'warm', uuid: 'bev-latte-caramel-l' },
+    { type: 'milk coffee', size: 'M', origin: 'Brazil', milk: 'Dairy', flavor: 'none', extra_shot: false, temp: 'warm', uuid: 'bev-milkcoffee-m' },
+    { type: 'iced caffè latte', size: 'L', origin: 'Colombia', milk: 'Oat', flavor: 'none', extra_shot: false, temp: 'cold', uuid: 'bev-icedlatte-l' },
+    { type: 'iced americano', size: 'L', origin: 'Colombia', milk: '', flavor: 'none', extra_shot: false, temp: 'cold', uuid: 'bev-icedamericano-l' },
+];
+// ─── Constants ───────────────────────────────────────────────────────────
+const GOALS = [
+    { id: 'sleep:quality', label: 'Sleep Quality', icon: 'Moon' },
+    { id: 'stress_management', label: 'Stress Management', icon: 'Wind' },
+    { id: 'mental_performance', label: 'Mental Performance', icon: 'Brain' },
+    { id: 'sport_performance', label: 'Sport Performance', icon: 'Zap' },
+    { id: 'weight_management', label: 'Weight Management', icon: 'Scale' },
+];
+// ─── Moment multi-select (screen 4) ──────────────────────────────────────
+const MOMENT_NEEDS = [
+    { value: 'active_energetic', label: 'Energy boost', icon: '🔥', color: '#F97316', bg: '#FFF7ED', question: 'When would you need energy the most?' },
+    { value: 'mental_focus', label: 'Mental focus', icon: '💡', color: '#3B82F6', bg: '#EFF6FF', question: 'When is it for you the most important moment to be focused?' },
+    { value: 'mood_vibes', label: 'Good mood', icon: '🌟', color: '#EC4899', bg: '#FDF2F8', question: 'When do you need to be in your best mood?' },
+    { value: 'relaxation', label: 'Relaxation', icon: '🕊️', color: '#5E8A3F', bg: '#F0FDF4', question: 'When would you like to feel relaxed?' },
+];
+const MOMENTS = [
+    { id: 'morning', label: 'Morning', emoji: '🌄' },
+    { id: 'afternoon', label: 'Afternoon', emoji: '🌤️' },
+    { id: 'evening', label: 'Evening', emoji: '🌙' },
+    { id: 'weekend', label: 'Weekend', emoji: '🍃' },
+];
+const DIETARY = {
+    diets: ['Halal', 'Kosher', 'Vegan', 'Low Carb'],
+    health: ['Pregnant', 'Lactating', 'Diabetes', 'Caffeine Sensitivity'],
+    sensitivities: ['Lactose', 'Nuts', 'Soy'],
+};
+const CHECKLIST_STEPS = [
+    'Analysing your goals',
+    'Mapping lifestyle signals',
+    'Selecting active compounds',
+    'Crafting your unique formula',
+];
+// ─── Initial state ────────────────────────────────────────────────────────
+const initState = {
+    currentScreen: 1,
+    goals: [],
+    coffee: {},
+    coffeeBenefits: {},
+    moments: { morning: [], afternoon: [], evening: [], weekend: [] },
+    dietary: { diets: [], health: [], sensitivities: [] },
+    anythingElse: '',
+    name: '',
+    email: '',
+    activity: { weekday: '', lifestyle: '' },
+    biometrics: { age: '', gender: '', heightCm: '', heightFt: '', heightIn: '', weightKg: '', weightLbs: '', unitHeight: 'cm', unitWeight: 'kg' },
+    calendarAccess: null,
+    wearableConnected: false,
+    profileJSON: null,
+    engineResult: null,
+    checkinOpen: false,
+    selectedBeverage: null,
+};
+function reducer(state, action) {
+    switch (action.type) {
+        case 'GO_TO': return Object.assign(Object.assign({}, state), { currentScreen: action.screen });
+        case 'TOGGLE_GOAL': {
+            const has = state.goals.includes(action.id);
+            return Object.assign(Object.assign({}, state), { goals: has ? state.goals.filter(g => g !== action.id) : [...state.goals, action.id] });
+        }
+        case 'SET_COFFEE': return Object.assign(Object.assign({}, state), { coffee: Object.assign(Object.assign({}, state.coffee), { [action.key]: action.value }) });
+        case 'TOGGLE_COFFEE_BENEFIT': {
+            const cur = state.coffeeBenefits[action.timeSlot] || [];
+            const has = cur.includes(action.benefit);
+            return Object.assign(Object.assign({}, state), { coffeeBenefits: Object.assign(Object.assign({}, state.coffeeBenefits), { [action.timeSlot]: has ? cur.filter(x => x !== action.benefit) : [...cur, action.benefit] }) });
+        }
+        case 'TOGGLE_MOMENT': {
+            const cur = state.moments[action.moment];
+            const has = cur.includes(action.need);
+            return Object.assign(Object.assign({}, state), { moments: Object.assign(Object.assign({}, state.moments), { [action.moment]: has ? cur.filter(x => x !== action.need) : [...cur, action.need] }) });
+        }
+        case 'TOGGLE_DIETARY': {
+            const cat = action.category;
+            const cur = state.dietary[cat];
+            const has = cur.includes(action.id);
+            return Object.assign(Object.assign({}, state), { dietary: Object.assign(Object.assign({}, state.dietary), { [cat]: has ? cur.filter(x => x !== action.id) : [...cur, action.id] }) });
+        }
+        case 'SET_ANYTHING_ELSE': return Object.assign(Object.assign({}, state), { anythingElse: action.value });
+        case 'SET_NAME': return Object.assign(Object.assign({}, state), { name: action.value });
+        case 'SET_EMAIL': return Object.assign(Object.assign({}, state), { email: action.value });
+        case 'SET_ACTIVITY': return Object.assign(Object.assign({}, state), { activity: Object.assign(Object.assign({}, state.activity), { [action.key]: action.value }) });
+        case 'SET_BIO': return Object.assign(Object.assign({}, state), { biometrics: Object.assign(Object.assign({}, state.biometrics), { [action.key]: action.value }) });
+        case 'SET_CALENDAR': return Object.assign(Object.assign({}, state), { calendarAccess: action.value });
+        case 'SET_WEARABLE': return Object.assign(Object.assign({}, state), { wearableConnected: action.value });
+        case 'SET_PROFILE_JSON': return Object.assign(Object.assign({}, state), { profileJSON: action.value });
+        case 'SET_ENGINE_RESULT': return Object.assign(Object.assign({}, state), { engineResult: action.value });
+        case 'SET_CHECKIN_OPEN': return Object.assign(Object.assign({}, state), { checkinOpen: action.value });
+        case 'SET_BEVERAGE': return Object.assign(Object.assign({}, state), { selectedBeverage: action.value });
+        default: return state;
+    }
+}
+// ─── Helpers ──────────────────────────────────────────────────────────────
+function Icon(_a) {
+    var { name } = _a, props = __rest(_a, ["name"]);
+    const Comp = L[name];
+    return Comp ? React.createElement(Comp, Object.assign({}, props)) : null;
+}
+function ProgressBar({ current, total = 11 }) {
+    const pct = ((current - 1) / (total - 1)) * 100;
+    return (React.createElement("div", { className: "w-full h-1 bg-sand fixed bottom-0 left-0 right-0 z-50", style: { maxWidth: 390, margin: '0 auto' } },
+        React.createElement("div", { className: "h-full bg-terracotta-500 progress-fill rounded-full", style: { width: `${pct}%` } })));
+}
+function BackButton({ onBack }) {
+    return (React.createElement("button", { onClick: onBack, className: "absolute top-4 left-4 z-10 w-10 h-10 rounded-full bg-white shadow-sm flex items-center justify-center text-stone-500 hover:bg-oat transition-colors" },
+        React.createElement(L.ChevronLeft, { size: 20 })));
+}
+function NextButton({ onClick, disabled, label = 'Next', className = '' }) {
+    return (React.createElement("button", { onClick: onClick, disabled: disabled, className: `w-full py-4 rounded-2xl font-semibold text-base transition-all ${disabled ? 'bg-sand text-stone-400 cursor-not-allowed' : 'bg-terracotta-500 text-white shadow-md hover:bg-terracotta-600 active:scale-98'} ${className}` }, label));
+}
+function MicButton({ onResult, className = '' }) {
+    const [isListening, setIsListening] = useState(false);
+    const recognitionRef = useRef(null);
+    const onResultRef = useRef(onResult);
+    onResultRef.current = onResult;
+    useEffect(() => {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR)
+            return;
+        const rec = new SR();
+        rec.continuous = false;
+        rec.interimResults = false;
+        rec.onstart = () => setIsListening(true);
+        rec.onend = () => setIsListening(false);
+        rec.onerror = () => setIsListening(false);
+        rec.onresult = (e) => {
+            const transcript = Array.from(e.results).map(r => r[0].transcript).join(' ');
+            onResultRef.current(transcript);
+        };
+        recognitionRef.current = rec;
+        return () => rec.abort();
+    }, []);
+    if (!recognitionRef.current && typeof window !== 'undefined' && !(window.SpeechRecognition || window.webkitSpeechRecognition))
+        return null;
+    const toggle = () => {
+        if (!recognitionRef.current)
+            return;
+        isListening ? recognitionRef.current.abort() : recognitionRef.current.start();
+    };
+    return (React.createElement("button", { onClick: toggle, type: "button", title: isListening ? 'Stop recording' : 'Dictate', className: `flex-shrink-0 w-9 h-9 rounded-xl flex items-center justify-center transition-all ${isListening
+            ? 'bg-terracotta-500 shadow-sm animate-pulse'
+            : 'bg-oat border border-sand hover:bg-sand'} ${className}` },
+        React.createElement(L.Mic, { size: 16, color: isListening ? 'white' : '#78716C' })));
+}
+function ScreenWrapper({ children, screen, onBack, showBack = true, className = '' }) {
+    return (React.createElement("div", { className: `flex flex-col flex-1 min-h-dvh bg-cream screen-enter ${className}` },
+        showBack && onBack && React.createElement(BackButton, { onBack: onBack }),
+        React.createElement("div", { className: "flex-1 flex flex-col pb-8" }, children),
+        React.createElement("div", { className: "h-1" }),
+        " "));
+}
+// ─── Demo profiles ───────────────────────────────────────────────────────
+const DEMO_PROFILES = [
+    {
+        id: 'sarah',
+        emoji: '👩‍💼',
+        color: '#D4603A',
+        name: 'Sarah Chen',
+        age: 32,
+        occupation: 'Product Manager',
+        tagline: 'Staying sharp through back-to-back meetings',
+        goalLabels: ['Mental Performance', 'Stress Management'],
+        json: {
+            meta: { version: '3.0.0' },
+            goals: ['mental_performance', 'stress_management'],
+            coffee_preferences: { morning: 'short espresso, hot, black' },
+            benefits: { morning: ['mental_focus', 'active_energetic'], afternoon: ['mental_focus'] },
+            dietary: { diets: [], sensitivities: [], health: [] },
+            other: null,
+            biometrics: { age: 32, gender: 'female', height_cm: 165, weight_kg: 62 },
+            activity: { weekday: 'office work, meetings, remote work', lifestyle: 'active, reading, creative activity' },
+            user: { name: 'Sarah', email: 'sarah@vivabrew.demo', calendar_access: false, wearable_connected: false },
+        },
+    },
+    {
+        id: 'marcus',
+        emoji: '🏃',
+        color: '#5E8A3F',
+        name: 'Marcus Hoffmann',
+        age: 28,
+        occupation: 'Endurance Athlete',
+        tagline: 'Fuelling performance from training to recovery',
+        goalLabels: ['Sport Performance', 'Sleep Quality'],
+        json: {
+            meta: { version: '3.0.0' },
+            goals: ['sport_performance', 'sleep:quality'],
+            coffee_preferences: { morning: 'long coffee, hot, black, before training' },
+            benefits: { morning: ['active_energetic', 'mental_focus'], evening: ['relaxation'] },
+            dietary: { diets: ['low carb'], sensitivities: [], health: [] },
+            other: null,
+            biometrics: { age: 28, gender: 'male', height_cm: 182, weight_kg: 78 },
+            activity: { weekday: 'physical work, outside work', lifestyle: 'endurance sport, athlete, strength sport' },
+            user: { name: 'Marcus', email: 'marcus@vivabrew.demo', calendar_access: false, wearable_connected: false },
+        },
+    },
+    {
+        id: 'luna',
+        emoji: '🎨',
+        color: '#3B82F6',
+        name: 'Luna Martínez',
+        age: 23,
+        occupation: 'Design Student',
+        tagline: 'Late-night creative sprints and early deadlines',
+        goalLabels: ['Mental Performance', 'Sleep Quality'],
+        json: {
+            meta: { version: '3.0.0' },
+            goals: ['mental_performance', 'sleep:quality'],
+            coffee_preferences: { morning: 'flat white, oat milk, hot', 'at work': 'iced latte, oat milk' },
+            benefits: { morning: ['mental_focus'], afternoon: ['mental_focus', 'active_energetic'], evening: ['relaxation'] },
+            dietary: { diets: ['vegan'], sensitivities: [], health: [] },
+            other: null,
+            biometrics: { age: 23, gender: 'female', height_cm: 162, weight_kg: 55 },
+            activity: { weekday: 'studying, remote work', lifestyle: 'reading, creative activity, casual walk' },
+            user: { name: 'Luna', email: 'luna@vivabrew.demo', calendar_access: false, wearable_connected: false },
+        },
+    },
+    {
+        id: 'carlos',
+        emoji: '💼',
+        color: '#F59E0B',
+        name: 'Carlos Ferreira',
+        age: 45,
+        occupation: 'Sales Director',
+        tagline: 'Balanced energy for high-pressure client days',
+        goalLabels: ['Stress Management', 'Weight Management'],
+        json: {
+            meta: { version: '3.0.0' },
+            goals: ['stress_management', 'weight_management'],
+            coffee_preferences: { morning: 'milk coffee, hot, sweet', 'after lunch': 'short espresso' },
+            benefits: { morning: ['mood_vibes', 'active_energetic'], afternoon: ['mental_focus'], evening: ['relaxation'] },
+            dietary: { diets: [], sensitivities: [], health: [] },
+            other: null,
+            biometrics: { age: 45, gender: 'male', height_cm: 178, weight_kg: 92 },
+            activity: { weekday: 'meetings, office work', lifestyle: 'casual walk, self-care, indulgence' },
+            user: { name: 'Carlos', email: 'carlos@vivabrew.demo', calendar_access: false, wearable_connected: false },
+        },
+    },
+    {
+        id: 'nadia',
+        emoji: '🌿',
+        color: '#8B5CF6',
+        name: 'Nadia Okonkwo',
+        age: 38,
+        occupation: 'Nurse & Active Mom',
+        tagline: 'Rest, recover, and stay strong for everyone',
+        goalLabels: ['Sleep Quality', 'Stress Management'],
+        json: {
+            meta: { version: '3.0.0' },
+            goals: ['sleep:quality', 'stress_management'],
+            coffee_preferences: { morning: 'caffè latte, oat milk, hot' },
+            benefits: { morning: ['active_energetic'], afternoon: ['mental_focus'], evening: ['relaxation'] },
+            dietary: { diets: [], sensitivities: ['lactose'], health: [] },
+            other: null,
+            biometrics: { age: 38, gender: 'female', height_cm: 170, weight_kg: 67 },
+            activity: { weekday: 'physical work, outside work, home care', lifestyle: 'hiking, active, self-care' },
+            user: { name: 'Nadia', email: 'nadia@vivabrew.demo', calendar_access: false, wearable_connected: false },
+        },
+    },
+];
+// ─── Screen 0: Persona Select ─────────────────────────────────────────────
+function PersonaSelectScreen({ onSignIn, onBack }) {
+    return (React.createElement(ScreenWrapper, { screen: 0, onBack: onBack },
+        React.createElement("div", { className: "pt-16 px-6 pb-10 overflow-y-auto" },
+            React.createElement("p", { className: "text-xs font-semibold text-terracotta-500 uppercase tracking-widest mb-2" }, "Demo Profiles"),
+            React.createElement("h2", { className: "font-serif text-3xl text-stone-800 leading-tight mb-1" }, "Who are you today?"),
+            React.createElement("p", { className: "text-stone-500 text-sm mb-6" }, "Pick a persona and jump straight to your blend"),
+            React.createElement("div", { className: "space-y-4" }, DEMO_PROFILES.map(profile => (React.createElement("div", { key: profile.id, className: "bg-white rounded-2xl border border-sand shadow-sm overflow-hidden" },
+                React.createElement("div", { className: "flex items-start gap-4 px-4 pt-4 pb-3" },
+                    React.createElement("div", { className: "w-14 h-14 rounded-2xl flex items-center justify-center text-2xl flex-shrink-0", style: { background: profile.color + '22' } },
+                        React.createElement("span", null, profile.emoji)),
+                    React.createElement("div", { className: "flex-1 min-w-0" },
+                        React.createElement("div", { className: "flex items-baseline gap-2" },
+                            React.createElement("p", { className: "font-semibold text-stone-800" }, profile.name),
+                            React.createElement("p", { className: "text-xs text-stone-400" },
+                                profile.age,
+                                " y.o.")),
+                        React.createElement("p", { className: "text-xs text-stone-500 mt-0.5" }, profile.occupation),
+                        React.createElement("div", { className: "flex flex-wrap gap-1.5 mt-2" }, profile.goalLabels.map(g => (React.createElement("span", { key: g, className: "px-2 py-0.5 rounded-full text-xs font-medium", style: { background: profile.color + '18', color: profile.color } }, g)))))),
+                React.createElement("p", { className: "text-xs text-stone-400 italic px-4 pb-3" },
+                    "\"",
+                    profile.tagline,
+                    "\""),
+                React.createElement("div", { className: "px-4 pb-4" },
+                    React.createElement("button", { onClick: () => onSignIn(profile), className: "w-full py-3 rounded-xl font-semibold text-sm active:opacity-80 transition-all flex items-center justify-center gap-2", style: { background: profile.color, color: 'white' } },
+                        "Sign in as ",
+                        profile.name,
+                        " \u2192")))))))));
+}
+// ─── Screen 1: Splash ─────────────────────────────────────────────────────
+function SplashScreen({ onNext, onDemoProfiles }) {
+    return (React.createElement("div", { className: "flex-1 flex flex-col min-h-dvh screen-enter", style: { background: 'linear-gradient(160deg, #F5F0E8 0%, #EDE5D4 40%, #E8DDD0 70%, #F0EAE0 100%)' } },
+        React.createElement("div", { className: "absolute top-0 right-0 w-64 h-64 rounded-full opacity-30", style: { background: 'radial-gradient(circle, #E08462 0%, transparent 70%)', transform: 'translate(30%, -30%)' } }),
+        React.createElement("div", { className: "absolute bottom-32 left-0 w-48 h-48 rounded-full opacity-20", style: { background: 'radial-gradient(circle, #7BA45D 0%, transparent 70%)', transform: 'translate(-30%, 0)' } }),
+        React.createElement("div", { className: "absolute top-1/3 left-8 w-32 h-32 rounded-full opacity-15", style: { background: 'radial-gradient(circle, #D4603A 0%, transparent 70%)' } }),
+        React.createElement("div", { className: "flex-1 flex flex-col items-center justify-center px-8 pt-20 pb-12 relative z-10" },
+            React.createElement("div", { className: "w-20 h-20 rounded-3xl mb-6 flex items-center justify-center shadow-lg", style: { background: 'linear-gradient(135deg, #D4603A, #B84E2E)' } },
+                React.createElement(L.Coffee, { size: 36, color: "white" })),
+            React.createElement("h1", { className: "font-serif text-5xl text-stone-800 mb-2 tracking-tight text-center leading-tight" }, "Viva Brew"),
+            React.createElement("div", { className: "mx-auto text-center mb-10 max-w-xs" },
+                React.createElement("p", { className: "font-medium text-sm text-terracotta-600 tracking-widest uppercase" }, "The wellness coffee that brings you to life!"),
+                React.createElement("p", { className: "mt-3 text-stone-700 text-lg leading-relaxed" }, "Created from your profile and tailored to your goals, preferences and lifestyle."))),
+        React.createElement("div", { className: "px-6 pb-safe-bottom pb-10" },
+            React.createElement("button", { onClick: onNext, className: "w-full py-4 rounded-2xl bg-terracotta-500 text-white font-semibold text-base shadow-lg hover:bg-terracotta-600 active:scale-95 transition-all" }, "Get Started"),
+            React.createElement("p", { className: "text-center text-xs text-stone-400 mt-3" }, "Takes less than 5 min"),
+            React.createElement("div", { className: "flex items-center gap-3 my-4" },
+                React.createElement("div", { className: "flex-1 h-px", style: { background: '#E8E0D0' } }),
+                React.createElement("span", { className: "text-xs text-stone-400" }, "or"),
+                React.createElement("div", { className: "flex-1 h-px", style: { background: '#E8E0D0' } })),
+            React.createElement("button", { onClick: onDemoProfiles, className: "w-full py-3.5 rounded-2xl border-2 border-sand font-medium text-sm flex items-center justify-center gap-2 hover:border-terracotta-300 active:scale-95 transition-all", style: { background: 'rgba(255,255,255,0.75)', color: '#57534e' } },
+                React.createElement("span", null, "\uD83D\uDC64"),
+                " Try a demo profile"))));
+}
+// ─── Screen 2: Popup ──────────────────────────────────────────────────────
+function PopupScreen({ onNext }) {
+    return (React.createElement("div", { className: "flex-1 flex flex-col min-h-dvh screen-enter items-center justify-center px-6", style: { background: 'linear-gradient(160deg, #F5F0E8 0%, #EDE5D4 40%, #E8DDD0 70%, #F0EAE0 100%)' } },
+        React.createElement("div", { className: "w-full max-w-sm bg-white rounded-3xl shadow-xl p-8 flex flex-col items-center text-center" },
+            React.createElement("div", { className: "w-16 h-16 rounded-2xl mb-5 flex items-center justify-center shadow-md", style: { background: 'linear-gradient(135deg, #D4603A, #B84E2E)' } },
+                React.createElement(L.Coffee, { size: 28, color: "white" })),
+            React.createElement("h2", { className: "font-serif text-2xl text-stone-800 leading-tight mb-4" }, "Your profile matters"),
+            React.createElement("p", { className: "text-stone-600 text-sm leading-relaxed mb-4" }, "Viva Brew requires a detailed user profile to ensure that our recipes matches you perfectly and help you reach your goals."),
+            React.createElement("p", { className: "text-stone-500 text-sm leading-relaxed mb-8" }, "We will build your profile together in the next steps."),
+            React.createElement("button", { onClick: onNext, className: "w-full py-4 rounded-2xl bg-terracotta-500 text-white font-semibold text-base shadow-md hover:bg-terracotta-600 active:scale-95 transition-all" }, "Let's go"))));
+}
+// ─── Screen 3: Goals ──────────────────────────────────────────────────────
+function GoalsScreen({ goals, onToggle, onNext, onBack }) {
+    return (React.createElement(ScreenWrapper, { screen: 2, onBack: onBack },
+        React.createElement("div", { className: "pt-16 px-6" },
+            React.createElement("p", { className: "text-xs font-semibold text-terracotta-500 uppercase tracking-widest mb-2" }, "Step 1 of 8"),
+            React.createElement("h2", { className: "font-serif text-3xl text-stone-800 leading-tight mb-2" }, "What are your wellbeing goals?"),
+            React.createElement("p", { className: "text-stone-500 text-sm mb-7" }, "Select all that apply"),
+            React.createElement("div", { className: "grid grid-cols-2 gap-3 mb-8" }, GOALS.map(g => {
+                const selected = goals.includes(g.id);
+                return (React.createElement("button", { key: g.id, onClick: () => onToggle(g.id), className: `goal-card rounded-2xl p-4 text-left border-2 flex flex-col gap-2 ${selected ? 'border-terracotta-400 bg-terracotta-50' : 'border-sand bg-white'} shadow-sm` },
+                    React.createElement("div", { className: `w-9 h-9 rounded-xl flex items-center justify-center ${selected ? 'bg-terracotta-500' : 'bg-oat'}` },
+                        React.createElement(Icon, { name: g.icon, size: 18, color: selected ? 'white' : '#78716C' })),
+                    React.createElement("span", { className: `text-sm font-medium leading-tight ${selected ? 'text-terracotta-700' : 'text-stone-700'}` }, g.label)));
+            })),
+            React.createElement(NextButton, { onClick: onNext, disabled: goals.length === 0, label: `Continue (${goals.length} selected)` }))));
+}
+// ─── Screen 4: Coffee Preferences (Time of Day first) ────────────────────
+const COFFEE_SUGGESTIONS = {
+    'Type': ['long', 'short'],
+    'Temperature': ['hot', 'iced', 'cold'],
+    'Customization': ['black', 'milk', 'soy milk', 'oat milk', 'functional', 'sweet', 'unsweetened', 'flavoured'],
+    'Time of Day': ['morning', 'after lunch', 'afterwork', 'at work', 'during the day', 'weekends'],
+};
+const TIME_SLOTS = COFFEE_SUGGESTIONS['Time of Day'];
+const COFFEE_EXTRA_SUGGESTIONS = {
+    'Type': COFFEE_SUGGESTIONS['Type'],
+    'Temperature': COFFEE_SUGGESTIONS['Temperature'],
+    'Customization': COFFEE_SUGGESTIONS['Customization'],
+};
+function CoffeePreferencesScreen({ coffee, coffeeBenefits, onSwipe, onToggleBenefit, onNext, onBack }) {
+    const [selectedTimes, setSelectedTimes] = useState([]);
+    const [validatedTimes, setValidatedTimes] = useState({});
+    const toggleTime = (time) => {
+        setSelectedTimes(prev => prev.includes(time) ? prev.filter(t => t !== time) : [...prev, time]);
+    };
+    const appendSuggestion = (time, suggestion) => {
+        const current = coffee[time] || '';
+        const newVal = current ? current + ', ' + suggestion : suggestion;
+        onSwipe(time, newVal);
+    };
+    const validate = (time) => {
+        setValidatedTimes(prev => (Object.assign(Object.assign({}, prev), { [time]: true })));
+    };
+    const edit = (time) => {
+        setValidatedTimes(prev => (Object.assign(Object.assign({}, prev), { [time]: false })));
+    };
+    return (React.createElement(ScreenWrapper, { screen: 4, onBack: onBack },
+        React.createElement("div", { className: "pt-16 px-6 pb-6 overflow-y-auto" },
+            React.createElement("p", { className: "text-xs font-semibold text-terracotta-500 uppercase tracking-widest mb-2" }, "Step 2 of 8"),
+            React.createElement("h2", { className: "font-serif text-2xl text-stone-800 leading-tight mb-4" }, "How do you enjoy your coffees during the day?"),
+            React.createElement("p", { className: "text-xs font-semibold text-stone-500 tracking-widest mb-2" }, "When do you enjoy your coffees?"),
+            React.createElement("div", { className: "flex flex-wrap gap-2 mb-6" }, TIME_SLOTS.map(time => {
+                const selected = selectedTimes.includes(time);
+                return (React.createElement("button", { key: time, onClick: () => toggleTime(time), className: `px-4 py-2 rounded-full text-sm font-medium border-2 transition-all ${selected
+                        ? 'bg-terracotta-500 border-terracotta-500 text-white shadow-sm'
+                        : 'bg-white border-sand text-stone-600 hover:border-terracotta-300'}` }, time));
+            })),
+            React.createElement("div", { className: "space-y-3 mb-6" }, selectedTimes.map(time => {
+                const isValidated = validatedTimes[time];
+                const text = coffee[time] || '';
+                if (isValidated) {
+                    return (React.createElement("div", { key: time, className: "bg-white rounded-2xl border-2 border-sage-200 p-4" },
+                        React.createElement("div", { className: "flex items-start gap-3 mb-2" },
+                            React.createElement("div", { className: "flex-1 min-w-0" },
+                                React.createElement("p", { className: "text-xs font-semibold text-terracotta-500 uppercase tracking-widest mb-1 capitalize" }, time),
+                                text
+                                    ? React.createElement("p", { className: "text-sm text-stone-700 leading-relaxed" }, text)
+                                    : React.createElement("p", { className: "text-sm text-stone-400 italic" }, "Nothing specified")),
+                            React.createElement("button", { onClick: () => edit(time), className: "flex-shrink-0 flex items-center gap-1 text-xs text-stone-400 hover:text-terracotta-500 transition-colors mt-0.5" },
+                                React.createElement(L.Pencil, { size: 12 }),
+                                "Edit")),
+                        (coffeeBenefits[time] || []).length > 0 && (React.createElement("div", { className: "flex flex-wrap gap-1.5 pt-2 border-t border-sand/50" }, (coffeeBenefits[time] || []).map(bv => {
+                            const bn = MOMENT_NEEDS.find(x => x.value === bv);
+                            return bn ? (React.createElement("span", { key: bv, className: "text-xs px-2 py-0.5 rounded-full font-medium", style: { background: bn.color + '18', color: bn.color } },
+                                bn.icon,
+                                " ",
+                                bn.label)) : null;
+                        })))));
+                }
+                return (React.createElement("div", { key: time, className: "bg-white rounded-2xl border-2 border-terracotta-100 shadow-sm p-4" },
+                    React.createElement("p", { className: "text-sm font-semibold text-terracotta-600 mb-2 capitalize" }, time),
+                    React.createElement("div", { className: "flex gap-2 items-start mb-3" },
+                        React.createElement("textarea", { value: text, onChange: e => onSwipe(time, e.target.value), placeholder: "How do you enjoy your coffee?", className: "flex-1 px-3 py-2 rounded-xl border border-sand bg-cream text-stone-700 text-sm resize-none focus:outline-none focus:border-terracotta-300 transition-colors", rows: "2" }),
+                        React.createElement(MicButton, { onResult: t => onSwipe(time, text ? text + ' ' + t : t) })),
+                    React.createElement("div", { className: "space-y-2 mb-3" }, Object.entries(COFFEE_EXTRA_SUGGESTIONS).map(([category, suggestions]) => (React.createElement("div", { key: category },
+                        React.createElement("p", { className: "text-xs font-semibold text-stone-400 uppercase tracking-widest mb-1.5" }, category),
+                        React.createElement("div", { className: "flex flex-wrap gap-1.5" }, suggestions.map(s => (React.createElement("button", { key: s, onClick: () => appendSuggestion(time, s), className: "px-2.5 py-1 rounded-full bg-oat border border-sand text-xs font-medium text-stone-600 hover:border-terracotta-300 hover:bg-terracotta-50 transition-all" }, s)))))))),
+                    React.createElement("div", { className: "border-t border-sand/50 pt-3 mb-3" },
+                        React.createElement("p", { className: "text-xs font-semibold text-stone-400 uppercase tracking-widest mb-2" },
+                            "What benefits are you looking for ",
+                            { morning: 'in the morning', 'after lunch': 'after lunch', afterwork: 'after work', 'at work': 'at work', 'during the day': 'during the day', weekends: 'on weekends' }[time] || `for ${time}`,
+                            "?"),
+                        React.createElement("div", { className: "flex flex-wrap gap-2" }, MOMENT_NEEDS.map(n => {
+                            const sel = (coffeeBenefits[time] || []).includes(n.value);
+                            return (React.createElement("button", { key: n.value, onClick: () => onToggleBenefit(time, n.value), className: "pill-chip flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-medium border-2 transition-all", style: sel
+                                    ? { background: n.color, borderColor: n.color, color: 'white' }
+                                    : { background: 'white', borderColor: '#E8E0D0', color: '#57534e' } },
+                                React.createElement("span", null, n.icon),
+                                React.createElement("span", null, n.label)));
+                        }))),
+                    React.createElement("button", { onClick: () => validate(time), className: "w-full py-2.5 rounded-xl bg-terracotta-500 text-white text-sm font-semibold hover:bg-terracotta-600 active:scale-98 transition-all" }, "Validate")));
+            })),
+            React.createElement(NextButton, { onClick: onNext, label: "Continue" }))));
+}
+// ─── Screen 5: Benefits (time first, then benefit) ───────────────────────
+function MomentsScreen({ moments, onToggle, onNext, onBack }) {
+    const [expandedMoments, setExpandedMoments] = useState([]);
+    const totalSelected = Object.values(moments).reduce((sum, arr) => sum + arr.length, 0);
+    const toggleExpand = (momentId) => {
+        setExpandedMoments(prev => prev.includes(momentId) ? prev.filter(m => m !== momentId) : [...prev, momentId]);
+    };
+    return (React.createElement(ScreenWrapper, { screen: 5, onBack: onBack },
+        React.createElement("div", { className: "pt-16 px-6" },
+            React.createElement("p", { className: "text-xs font-semibold text-terracotta-500 uppercase tracking-widest mb-2" }, "Step 3 of 9"),
+            React.createElement("h2", { className: "font-serif text-3xl text-stone-800 leading-tight mb-2" }, "Which benefits do you expect in your coffee?"),
+            React.createElement("p", { className: "text-stone-500 text-sm mb-7" }, "Select when and what you'd like to feel"),
+            React.createElement("div", { className: "space-y-3 mb-8" }, MOMENTS.map(m => {
+                const isExpanded = expandedMoments.includes(m.id);
+                const selectedNeeds = moments[m.id];
+                return (React.createElement("div", { key: m.id, className: "bg-white rounded-2xl border-2 border-sand shadow-sm overflow-hidden" },
+                    React.createElement("button", { onClick: () => toggleExpand(m.id), className: "w-full p-4 flex items-center gap-3 text-left hover:bg-oat transition-colors" },
+                        React.createElement("span", { className: "text-2xl" }, m.emoji),
+                        React.createElement("span", { className: "text-base font-semibold text-stone-700 flex-1" }, m.label),
+                        selectedNeeds.length > 0 && (React.createElement("span", { className: "text-xs text-terracotta-500 font-semibold" },
+                            selectedNeeds.length,
+                            " selected")),
+                        React.createElement(L.ChevronDown, { size: 18, color: "#A8A29E", style: { transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.2s' } })),
+                    isExpanded && (React.createElement("div", { className: "px-4 pb-4 border-t border-sand pt-3" },
+                        React.createElement("p", { className: "text-xs text-stone-400 mb-3" }, "Select the benefits you want at this time"),
+                        React.createElement("div", { className: "flex flex-wrap gap-2" }, MOMENT_NEEDS.map(n => {
+                            const sel = selectedNeeds.includes(n.value);
+                            return (React.createElement("button", { key: n.value, onClick: () => onToggle(m.id, n.value), className: "pill-chip flex items-center gap-1.5 px-3 py-2 rounded-full text-sm font-medium border-2 transition-all", style: sel
+                                    ? { background: n.color, borderColor: n.color, color: 'white' }
+                                    : { background: 'white', borderColor: '#E8E0D0', color: '#57534e' } },
+                                React.createElement("span", null, n.icon),
+                                React.createElement("span", null, n.label)));
+                        }))))));
+            })),
+            React.createElement(NextButton, { onClick: onNext, disabled: totalSelected === 0, label: totalSelected > 0 ? `Continue (${totalSelected} selected)` : 'Select at least one' }))));
+}
+// ─── Screen 6: Dietary + Other ────────────────────────────────────────────
+function AnythingElseScreen({ dietary, onToggle, other, onOther, onNext, onBack }) {
+    const ChipGroup = ({ title, items, category }) => (React.createElement("div", { className: "mb-5" },
+        React.createElement("p", { className: "text-xs font-semibold text-stone-500 uppercase tracking-widest mb-3" }, title),
+        React.createElement("div", { className: "flex flex-wrap gap-2" }, items.map(item => {
+            const id = item.toLowerCase().replace(/\s+/g, '_');
+            const sel = dietary[category].includes(id);
+            return (React.createElement("button", { key: id, onClick: () => onToggle(category, id), className: `pill-chip px-4 py-2 rounded-full text-sm font-medium border-2 transition-all ${sel ? 'bg-terracotta-500 border-terracotta-500 text-white' : 'bg-white border-sand text-stone-600 hover:border-terracotta-300'}` }, item));
+        }))));
+    return (React.createElement(ScreenWrapper, { screen: 6, onBack: onBack },
+        React.createElement("div", { className: "pt-16 px-6 pb-4" },
+            React.createElement("p", { className: "text-xs font-semibold text-terracotta-500 uppercase tracking-widest mb-2" }, "Step 3 of 8"),
+            React.createElement("h2", { className: "font-serif text-3xl text-stone-800 leading-tight mb-1" }, "Anything else we need to respect?"),
+            React.createElement("p", { className: "text-stone-500 text-sm mb-7" }, "Skip if none apply"),
+            React.createElement(ChipGroup, { title: "Dietary Preferences", items: DIETARY.diets, category: "diets" }),
+            React.createElement(ChipGroup, { title: "Allergens & Intolerances", items: DIETARY.sensitivities, category: "sensitivities" }),
+            React.createElement(ChipGroup, { title: "Health Considerations", items: DIETARY.health, category: "health" }),
+            React.createElement("div", { className: "mb-7" },
+                React.createElement("p", { className: "text-xs font-semibold text-stone-500 uppercase tracking-widest mb-3" }, "Other"),
+                React.createElement("div", { className: "flex gap-2 items-start" },
+                    React.createElement("textarea", { value: other, onChange: e => onOther(e.target.value), placeholder: "Anything else you'd like us to know...", className: "flex-1 px-4 py-3 rounded-2xl border-2 border-sand bg-white text-stone-700 text-sm resize-none focus:outline-none focus:border-terracotta-300 focus:ring-1 focus:ring-terracotta-200", rows: "3" }),
+                    React.createElement(MicButton, { onResult: t => onOther(other ? other + ' ' + t : t) }))),
+            React.createElement("div", { className: "flex items-center gap-4" },
+                React.createElement("button", { onClick: onNext, className: "flex-shrink-0 text-stone-500 text-sm font-medium underline underline-offset-2 hover:text-stone-700" }, "Skip"),
+                React.createElement(NextButton, { onClick: onNext, label: "Next" })))));
+}
+// ─── Screen 10: Name + Email ──────────────────────────────────────────────
+function NameEmailScreen({ name, email, onName, onEmail, onNext, onBack }) {
+    const isValidEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    return (React.createElement(ScreenWrapper, { screen: 10, onBack: onBack },
+        React.createElement("div", { className: "pt-16 px-6 flex flex-col flex-1" },
+            React.createElement("p", { className: "text-xs font-semibold text-terracotta-500 uppercase tracking-widest mb-2" }, "Step 7 of 8"),
+            React.createElement("h2", { className: "font-serif text-3xl text-stone-800 leading-tight mb-2" }, "Almost there!"),
+            React.createElement("p", { className: "text-stone-500 text-sm mb-10" }, "Let's get to know you a little better"),
+            React.createElement("div", { className: "mb-7" },
+                React.createElement("label", { className: "text-xs font-semibold text-stone-500 uppercase tracking-wider" }, "Your name"),
+                React.createElement("div", { className: "flex gap-2 items-center mt-2" },
+                    React.createElement("input", { type: "text", value: name, onChange: e => onName(e.target.value), placeholder: "Your first name", className: "flex-1 text-lg text-stone-800 bg-transparent border-b-2 border-sand focus:border-terracotta-400 outline-none py-3 placeholder:text-stone-300 transition-colors", autoComplete: "given-name" }))),
+            React.createElement("div", { className: "mb-2" },
+                React.createElement("label", { className: "text-xs font-semibold text-stone-500 uppercase tracking-wider" }, "Email address"),
+                React.createElement("input", { type: "email", value: email, onChange: e => onEmail(e.target.value), placeholder: "you@example.com", className: "block w-full mt-2 text-lg text-stone-800 bg-transparent border-b-2 border-sand focus:border-terracotta-400 outline-none py-3 placeholder:text-stone-300 transition-colors", autoComplete: "email" }),
+                email && !isValidEmail && (React.createElement("p", { className: "text-red-400 text-xs mt-2" }, "Please enter a valid email address")),
+                email && isValidEmail && (React.createElement("p", { className: "text-sage-500 text-xs mt-2 flex items-center gap-1" },
+                    React.createElement(L.Check, { size: 12 }),
+                    " Looks good!"))),
+            React.createElement("div", { className: "mt-auto" },
+                React.createElement(NextButton, { onClick: onNext, disabled: !isValidEmail })))));
+}
+// ─── Screen 7: Biometrics ─────────────────────────────────────────────────
+function BiometricsScreen({ bio, onBio, onNext, onBack, showToast }) {
+    const genders = ['Male', 'Female', 'Non-binary', 'Prefer not to say'];
+    return (React.createElement(ScreenWrapper, { screen: 7, onBack: onBack },
+        React.createElement("div", { className: "pt-16 px-6" },
+            React.createElement("p", { className: "text-xs font-semibold text-terracotta-500 uppercase tracking-widest mb-2" }, "Step 4 of 8"),
+            React.createElement("h2", { className: "font-serif text-3xl text-stone-800 leading-tight mb-1" }, "Your Biometrics"),
+            React.createElement("p", { className: "text-stone-500 text-sm mb-6" }, "...are necessary to determine your specific needs."),
+            React.createElement("button", { onClick: showToast, className: "w-full mb-3 p-4 rounded-2xl border-2 border-terracotta-200 bg-terracotta-50 flex items-center gap-3 hover:border-terracotta-400 hover:bg-terracotta-100 transition-colors shadow-sm" },
+                React.createElement("div", { className: "flex gap-2" },
+                    React.createElement("div", { className: "w-9 h-9 rounded-xl bg-black flex items-center justify-center" },
+                        React.createElement(L.Watch, { size: 18, color: "white" })),
+                    React.createElement("div", { className: "w-9 h-9 rounded-xl bg-green-600 flex items-center justify-center" },
+                        React.createElement(L.Activity, { size: 18, color: "white" }))),
+                React.createElement("div", { className: "text-left flex-1" },
+                    React.createElement("p", { className: "text-sm font-semibold text-stone-800" }, "Connect a wearable"),
+                    React.createElement("p", { className: "text-xs text-terracotta-600 font-medium" }, "Apple Health \u00B7 Google Fit")),
+                React.createElement(L.ChevronRight, { size: 16, color: "#D4603A", className: "ml-auto" })),
+            React.createElement("p", { className: "text-sm font-medium text-stone-600 mb-6 leading-relaxed" }, "Syncing wearable data helps tune your coffee to your energy patterns, sleep, and recovery needs."),
+            React.createElement("div", { className: "mb-5" },
+                React.createElement("label", { className: "text-xs font-semibold text-stone-500 uppercase tracking-wider" }, "Age"),
+                React.createElement("input", { type: "number", value: bio.age, onChange: e => onBio('age', e.target.value), placeholder: "Enter your age", min: "0", max: "150", className: "block w-full mt-2 text-base text-stone-800 bg-transparent border-b-2 border-sand focus:border-terracotta-400 outline-none py-2.5 placeholder:text-stone-300 transition-colors" })),
+            React.createElement("div", { className: "mb-5" },
+                React.createElement("label", { className: "text-xs font-semibold text-stone-500 uppercase tracking-wider" }, "Gender"),
+                React.createElement("div", { className: "flex flex-wrap gap-2 mt-2" }, genders.map(g => (React.createElement("button", { key: g, onClick: () => onBio('gender', g), className: `px-3 py-2 rounded-full text-sm font-medium border-2 transition-all ${bio.gender === g ? 'bg-terracotta-500 border-terracotta-500 text-white' : 'bg-white border-sand text-stone-600 hover:border-terracotta-300'}` }, g))))),
+            React.createElement("div", { className: "mb-5" },
+                React.createElement("div", { className: "flex items-center justify-between mb-2" },
+                    React.createElement("label", { className: "text-xs font-semibold text-stone-500 uppercase tracking-wider" }, "Height"),
+                    React.createElement("div", { className: "flex rounded-full border-2 border-sand overflow-hidden text-xs font-semibold" }, ['cm', 'ft/in'].map(u => (React.createElement("button", { key: u, onClick: () => onBio('unitHeight', u), className: `px-3 py-1 transition-colors ${bio.unitHeight === u ? 'bg-terracotta-500 text-white' : 'bg-white text-stone-500'}` }, u))))),
+                bio.unitHeight === 'cm' ? (React.createElement("input", { type: "number", value: bio.heightCm, onChange: e => onBio('heightCm', e.target.value), placeholder: "172", className: "block w-full text-base text-stone-800 bg-transparent border-b-2 border-sand focus:border-terracotta-400 outline-none py-2.5 placeholder:text-stone-300" })) : (React.createElement("div", { className: "flex gap-3" },
+                    React.createElement("input", { type: "number", value: bio.heightFt, onChange: e => onBio('heightFt', e.target.value), placeholder: "5 ft", className: "flex-1 text-base text-stone-800 bg-transparent border-b-2 border-sand focus:border-terracotta-400 outline-none py-2.5 placeholder:text-stone-300" }),
+                    React.createElement("input", { type: "number", value: bio.heightIn, onChange: e => onBio('heightIn', e.target.value), placeholder: "8 in", className: "flex-1 text-base text-stone-800 bg-transparent border-b-2 border-sand focus:border-terracotta-400 outline-none py-2.5 placeholder:text-stone-300" })))),
+            React.createElement("div", { className: "mb-2" },
+                React.createElement("div", { className: "flex items-center justify-between mb-2" },
+                    React.createElement("label", { className: "text-xs font-semibold text-stone-500 uppercase tracking-wider" }, "Weight"),
+                    React.createElement("div", { className: "flex rounded-full border-2 border-sand overflow-hidden text-xs font-semibold" }, ['kg', 'lbs'].map(u => (React.createElement("button", { key: u, onClick: () => onBio('unitWeight', u), className: `px-3 py-1 transition-colors ${bio.unitWeight === u ? 'bg-terracotta-500 text-white' : 'bg-white text-stone-500'}` }, u))))),
+                React.createElement("input", { type: "number", value: bio.unitWeight === 'kg' ? bio.weightKg : bio.weightLbs, onChange: e => onBio(bio.unitWeight === 'kg' ? 'weightKg' : 'weightLbs', e.target.value), placeholder: bio.unitWeight === 'kg' ? '68' : '150', className: "block w-full text-base text-stone-800 bg-transparent border-b-2 border-sand focus:border-terracotta-400 outline-none py-2.5 placeholder:text-stone-300" })),
+            React.createElement("p", { className: "text-xs text-stone-400 mb-6" }, "Height and weight let us personalize ingredient strength and serving size to your body for safer, more effective results."),
+            React.createElement(NextButton, { onClick: onNext, label: "Next" }))));
+}
+// ─── Screen 8: Activity Profile ──────────────────────────────────────────
+const WEEKDAY_SUGGESTIONS = ['office work', 'remote work', 'physical work', 'meetings', 'outside work', 'studying', 'home care'];
+const LIFESTYLE_SUGGESTIONS = ['active', 'athlete', 'endurance sport', 'strength sport', 'creative activity', 'reading', 'housework', 'gardening', 'hiking', 'casual walk', 'self-care', 'indulgence'];
+function ActivityScreen({ activity, onActivity, onNext, onBack }) {
+    const appendTo = (field, suggestion) => {
+        const current = activity[field] || '';
+        onActivity(field, current ? current + ', ' + suggestion : suggestion);
+    };
+    return (React.createElement(ScreenWrapper, { screen: 8, onBack: onBack },
+        React.createElement("div", { className: "pt-16 px-6 pb-6 overflow-y-auto" },
+            React.createElement("p", { className: "text-xs font-semibold text-terracotta-500 uppercase tracking-widest mb-2" }, "Step 5 of 8"),
+            React.createElement("h2", { className: "font-serif text-3xl text-stone-800 leading-tight mb-1" }, "Your activity profile"),
+            React.createElement("p", { className: "text-stone-500 text-sm mb-6" }, "...is necessary to determine the total energy you need during the day."),
+            React.createElement("div", { className: "mb-6" },
+                React.createElement("label", { className: "text-xs font-semibold text-stone-500 uppercase tracking-wider mb-2 block" }, "Describe your typical week day"),
+                React.createElement("div", { className: "flex gap-2 items-start mb-3" },
+                    React.createElement("textarea", { value: activity.weekday, onChange: e => onActivity('weekday', e.target.value), placeholder: "e.g. I work in an office from 9-5, mostly seated...", className: "flex-1 px-4 py-3 rounded-2xl border-2 border-sand bg-white text-stone-700 text-sm resize-none focus:outline-none focus:border-terracotta-300 transition-colors", rows: "3" }),
+                    React.createElement(MicButton, { onResult: t => onActivity('weekday', activity.weekday ? activity.weekday + ' ' + t : t) })),
+                React.createElement("div", { className: "flex flex-wrap gap-2" }, WEEKDAY_SUGGESTIONS.map(s => (React.createElement("button", { key: s, onClick: () => appendTo('weekday', s), className: "px-3 py-1.5 rounded-full bg-oat border border-sand text-xs font-medium text-stone-600 hover:border-terracotta-300 hover:bg-terracotta-50 transition-all" }, s))))),
+            React.createElement("div", { className: "mb-8" },
+                React.createElement("label", { className: "text-xs font-semibold text-stone-500 uppercase tracking-wider mb-2 block" }, "How would you describe your lifestyle"),
+                React.createElement("div", { className: "flex gap-2 items-start mb-3" },
+                    React.createElement("textarea", { value: activity.lifestyle, onChange: e => onActivity('lifestyle', e.target.value), placeholder: "e.g. moderately active, I go to the gym 3x a week...", className: "flex-1 px-4 py-3 rounded-2xl border-2 border-sand bg-white text-stone-700 text-sm resize-none focus:outline-none focus:border-terracotta-300 transition-colors", rows: "3" }),
+                    React.createElement(MicButton, { onResult: t => onActivity('lifestyle', activity.lifestyle ? activity.lifestyle + ' ' + t : t) })),
+                React.createElement("div", { className: "flex flex-wrap gap-2" }, LIFESTYLE_SUGGESTIONS.map(s => (React.createElement("button", { key: s, onClick: () => appendTo('lifestyle', s), className: "px-3 py-1.5 rounded-full bg-oat border border-sand text-xs font-medium text-stone-600 hover:border-terracotta-300 hover:bg-terracotta-50 transition-all" }, s))))),
+            React.createElement(NextButton, { onClick: onNext, label: "Next" }))));
+}
+// ─── Screen 9: Calendar ───────────────────────────────────────────────────
+function CalendarScreen({ onChoice, onBack }) {
+    const options = [
+        {
+            icon: 'CalendarCheck',
+            label: 'Allow Calendar Access',
+            desc: 'Get tailored timing for meetings, workouts, and your daily rhythm',
+            value: true,
+            accent: true,
+        },
+        {
+            icon: 'SkipForward',
+            label: 'Skip for now',
+            desc: 'You can always enable this later in Settings',
+            value: false,
+            accent: false,
+        },
+    ];
+    return (React.createElement(ScreenWrapper, { screen: 8, onBack: onBack },
+        React.createElement("div", { className: "pt-16 px-6" },
+            React.createElement("p", { className: "text-xs font-semibold text-terracotta-500 uppercase tracking-widest mb-2" }, "Step 6 of 8"),
+            React.createElement("h2", { className: "font-serif text-3xl text-stone-800 leading-tight mb-2" }, "Sync your calendar"),
+            React.createElement("p", { className: "text-stone-500 text-sm mb-8" }, "We can help you be prepared for your next meeting or get ready for your evening sport session by timing your drink to your day."),
+            React.createElement("div", { className: "flex flex-col gap-4" }, options.map(opt => (React.createElement("button", { key: String(opt.value), onClick: () => onChoice(opt.value), className: `w-full p-5 rounded-2xl border-2 text-left flex items-start gap-4 transition-all hover:shadow-md ${opt.accent ? 'border-terracotta-300 bg-terracotta-50' : 'border-sand bg-white'}` },
+                React.createElement("div", { className: `w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0 ${opt.accent ? 'bg-terracotta-500' : 'bg-oat'}` },
+                    React.createElement(Icon, { name: opt.icon, size: 22, color: opt.accent ? 'white' : '#78716C' })),
+                React.createElement("div", null,
+                    React.createElement("p", { className: `font-semibold text-base mb-1 ${opt.accent ? 'text-terracotta-700' : 'text-stone-700'}` }, opt.label),
+                    React.createElement("p", { className: "text-sm text-stone-500 leading-snug" }, opt.desc)))))))));
+}
+// ─── Screen 11: Summary ───────────────────────────────────────────────────
+function SummaryScreen({ state, dispatch, onBuild, onBack }) {
+    const { goals, coffee, coffeeBenefits, moments, dietary, anythingElse, name, email, biometrics, activity, calendarAccess } = state;
+    const goalLabels = GOALS.filter(g => goals.includes(g.id)).map(g => g.label);
+    const maskEmail = e => {
+        if (!e)
+            return '—';
+        const [user, domain] = e.split('@');
+        return user.slice(0, 2) + '***@' + domain;
+    };
+    const Section = ({ title, screen, children }) => (React.createElement("div", { className: "mb-5 bg-white rounded-2xl p-4 shadow-sm border border-sand/50" },
+        React.createElement("div", { className: "flex items-center justify-between mb-3" },
+            React.createElement("p", { className: "text-xs font-semibold text-stone-500 uppercase tracking-widest" }, title),
+            React.createElement("button", { onClick: () => dispatch({ type: 'GO_TO', screen }), className: "w-7 h-7 rounded-full bg-oat flex items-center justify-center hover:bg-sand transition-colors" },
+                React.createElement(L.Pencil, { size: 12, color: "#78716C" }))),
+        children));
+    const coffeeEntries = Object.entries(coffee).filter(([, v]) => v);
+    return (React.createElement(ScreenWrapper, { screen: 11, onBack: onBack },
+        React.createElement("div", { className: "pt-16 px-6" },
+            React.createElement("p", { className: "text-xs font-semibold text-terracotta-500 uppercase tracking-widest mb-2" }, "Step 8 of 8"),
+            React.createElement("h2", { className: "font-serif text-3xl text-stone-800 leading-tight mb-6" }, "Your Viva Brew Profile"),
+            React.createElement(Section, { title: "Goals", screen: 3 },
+                React.createElement("div", { className: "flex flex-wrap gap-2" }, goalLabels.map(l => (React.createElement("span", { key: l, className: "px-3 py-1 bg-terracotta-50 text-terracotta-700 rounded-full text-xs font-medium border border-terracotta-200" }, l))))),
+            React.createElement(Section, { title: "Coffee Preferences", screen: 4 }, coffeeEntries.length > 0 ? (React.createElement("div", { className: "space-y-1.5" }, coffeeEntries.map(([time, val]) => (React.createElement("div", { key: time, className: "flex items-start gap-2" },
+                React.createElement("span", { className: "text-xs font-semibold text-terracotta-600 capitalize w-20 flex-shrink-0 mt-0.5" }, time),
+                React.createElement("span", { className: "text-xs text-stone-600 flex-1" }, val)))))) : (React.createElement("p", { className: "text-sm text-stone-400 italic" }, "Not set"))),
+            React.createElement(Section, { title: "Benefits", screen: 4 }, (() => {
+                const entries = Object.entries(coffeeBenefits).filter(([, v]) => v && v.length > 0);
+                if (entries.length === 0)
+                    return React.createElement("p", { className: "text-sm text-stone-400 italic" }, "Not set");
+                return (React.createElement("div", { className: "space-y-2" }, entries.map(([time, benefits]) => (React.createElement("div", { key: time, className: "flex items-start gap-2" },
+                    React.createElement("span", { className: "text-xs font-semibold text-terracotta-600 capitalize w-20 flex-shrink-0 mt-1" }, time),
+                    React.createElement("div", { className: "flex flex-wrap gap-1 flex-1" }, benefits.map(bv => {
+                        const bn = MOMENT_NEEDS.find(x => x.value === bv);
+                        return bn ? (React.createElement("span", { key: bv, className: "text-xs px-2 py-0.5 rounded-full font-medium", style: { background: bn.color + '18', color: bn.color } },
+                            bn.icon,
+                            " ",
+                            bn.label)) : null;
+                    })))))));
+            })()),
+            React.createElement(Section, { title: "Dietary & Other", screen: 6 }, (() => {
+                const all = [...dietary.diets, ...dietary.health, ...dietary.sensitivities];
+                const hasChips = all.length > 0;
+                const hasOther = !!anythingElse;
+                if (!hasChips && !hasOther)
+                    return React.createElement("p", { className: "text-sm text-stone-400 italic" }, "Nothing specified");
+                return (React.createElement("div", { className: "space-y-2" },
+                    hasChips && (React.createElement("div", { className: "flex flex-wrap gap-2" }, all.map(d => (React.createElement("span", { key: d, className: "px-3 py-1 bg-sage-50 text-sage-700 rounded-full text-xs font-medium border border-sage-200" }, d.replace(/_/g, ' ')))))),
+                    hasOther && React.createElement("p", { className: "text-sm text-stone-600 leading-relaxed" }, anythingElse)));
+            })()),
+            React.createElement(Section, { title: "Biometrics", screen: 7 },
+                React.createElement("div", { className: "space-y-1.5 text-sm text-stone-600" },
+                    biometrics.age && React.createElement("div", { className: "flex justify-between" },
+                        React.createElement("span", { className: "text-stone-400" }, "Age"),
+                        React.createElement("span", null, biometrics.age)),
+                    biometrics.gender && React.createElement("div", { className: "flex justify-between" },
+                        React.createElement("span", { className: "text-stone-400" }, "Gender"),
+                        React.createElement("span", null, biometrics.gender)),
+                    !biometrics.age && !biometrics.gender && React.createElement("p", { className: "text-sm text-stone-400 italic" }, "Not set"))),
+            React.createElement(Section, { title: "Activity", screen: 8 },
+                React.createElement("div", { className: "space-y-1.5 text-sm text-stone-600" },
+                    activity.weekday && React.createElement("div", null,
+                        React.createElement("span", { className: "text-stone-400 block text-xs mb-0.5" }, "Week day"),
+                        React.createElement("span", null, activity.weekday)),
+                    activity.lifestyle && React.createElement("div", null,
+                        React.createElement("span", { className: "text-stone-400 block text-xs mb-0.5" }, "Lifestyle"),
+                        React.createElement("span", null, activity.lifestyle)),
+                    !activity.weekday && !activity.lifestyle && React.createElement("p", { className: "text-sm text-stone-400 italic" }, "Not set"))),
+            React.createElement(Section, { title: "Calendar", screen: 9 },
+                React.createElement("div", { className: "flex items-center gap-2" },
+                    React.createElement("div", { className: `w-5 h-5 rounded-full flex items-center justify-center ${calendarAccess ? 'bg-sage-500' : 'bg-sand'}` }, calendarAccess ? React.createElement(L.Check, { size: 12, color: "white" }) : React.createElement(L.X, { size: 12, color: "#78716C" })),
+                    React.createElement("span", { className: "text-sm text-stone-600" }, calendarAccess ? 'Calendar access enabled' : 'Skipped for now'))),
+            React.createElement(Section, { title: "Personal Info", screen: 10 },
+                React.createElement("div", { className: "space-y-1.5 text-sm text-stone-600" },
+                    name && React.createElement("div", { className: "flex justify-between" },
+                        React.createElement("span", { className: "text-stone-400" }, "Name"),
+                        React.createElement("span", null, name)),
+                    email && React.createElement("div", { className: "flex justify-between" },
+                        React.createElement("span", { className: "text-stone-400" }, "Email"),
+                        React.createElement("span", null, maskEmail(email))),
+                    !name && !email && React.createElement("p", { className: "text-sm text-stone-400 italic" }, "Not set"))),
+            React.createElement("button", { onClick: onBuild, className: "w-full py-4 rounded-2xl bg-terracotta-500 text-white font-semibold text-base shadow-lg hover:bg-terracotta-600 transition-all flex items-center justify-center gap-2 mt-2 mb-6" },
+                "Build My Blend ",
+                React.createElement(L.ArrowRight, { size: 18 })))));
+}
+// ─── Screen 9: Loading ────────────────────────────────────────────────────
+function LoadingScreen({ profileJSON, selectedBeverage, onDone }) {
+    const [step, setStep] = useState(0);
+    const doneRef = useRef({ anim: false, api: false, result: null });
+    const onDoneRef = useRef(onDone);
+    onDoneRef.current = onDone;
+    const tryComplete = useCallback(() => {
+        const d = doneRef.current;
+        if (d.anim && d.api)
+            onDoneRef.current(d.result);
+    }, []);
+    useEffect(() => {
+        const timers = CHECKLIST_STEPS.map((_, i) => setTimeout(() => setStep(i + 1), 400 + i * 450));
+        const animDelay = 400 + CHECKLIST_STEPS.length * 450 + 600;
+        const done = setTimeout(() => { doneRef.current.anim = true; tryComplete(); }, animDelay);
+        return () => { timers.forEach(clearTimeout); clearTimeout(done); };
+    }, []);
+    useEffect(() => {
+        if (!profileJSON) {
+            doneRef.current.api = true;
+            tryComplete();
+            return;
+        }
+        try {
+            const engineData = normalizeOffline(profileJSON);
+            let rec = computeOfflineRecommendation(engineData);
+            if (selectedBeverage)
+                rec = applyCoffeeFilterOffline(rec, selectedBeverage);
+            const nutrients = computeNutrientsOffline(rec);
+            doneRef.current.api = true;
+            doneRef.current.result = { recommendation: rec, nutrients };
+        }
+        catch (e) {
+            doneRef.current.api = true;
+            doneRef.current.result = null;
+        }
+        tryComplete();
+    }, []);
+    return (React.createElement("div", { className: "flex-1 flex flex-col min-h-dvh bg-cream screen-enter items-center justify-center px-8" },
+        React.createElement("div", { className: "w-20 h-20 rounded-full bg-terracotta-50 border-4 border-terracotta-200 flex items-center justify-center mb-8 relative" },
+            React.createElement("div", { className: "absolute inset-0 rounded-full border-4 border-terracotta-400 border-t-transparent animate-spin" }),
+            React.createElement(L.Coffee, { size: 28, color: "#D4603A" })),
+        React.createElement("h2", { className: "font-serif text-2xl text-stone-800 mb-2 text-center" }, "Crafting your personalized formula\u2026"),
+        React.createElement("p", { className: "text-stone-400 text-sm mb-10 text-center" }, "This only takes a moment"),
+        React.createElement("div", { className: "w-full space-y-4" }, CHECKLIST_STEPS.map((s, i) => (React.createElement("div", { key: s, className: `flex items-center gap-3 transition-opacity duration-300 ${i < step ? 'opacity-100' : 'opacity-30'}` },
+            React.createElement("div", { className: `w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 transition-all ${i < step ? 'bg-sage-500' : 'bg-sand'}` }, i < step ? React.createElement(L.Check, { size: 14, color: "white" }) : React.createElement("div", { className: "w-2 h-2 rounded-full bg-stone-300" })),
+            React.createElement("span", { className: `text-sm font-medium ${i < step ? 'text-stone-700' : 'text-stone-400'}` }, s)))))));
+}
+// ─── Premix metadata ─────────────────────────────────────────────────────
+const PREMIX_COLORS = { FOCUS: '#3B82F6', IMMUNE: '#22C55E', BALANCE: '#F59E0B', ENERGY: '#F97316', RELAX: '#8B5CF6' };
+const PREMIX_ICONS = { FOCUS: 'Brain', IMMUNE: 'Shield', BALANCE: 'Scale', ENERGY: 'Zap', RELAX: 'Wind' };
+// ─── Screen 14: Coffee Selection ─────────────────────────────────────────
+const SIZE_META = {
+    XS: { color: '#94A3B8' },
+    S: { color: '#F59E0B' },
+    M: { color: '#22C55E' },
+    L: { color: '#3B82F6' },
+};
+function CoffeeSelectScreen({ onSelect, onBack }) {
+    const [size, setSize] = useState(null);
+    const handleConfirm = () => {
+        const match = MOCK_BEVERAGES.find(b => b.size === size);
+        onSelect(match ? Object.assign({}, match) : { size, uuid: '' });
+    };
+    const sizes = ['XS', 'S', 'M', 'L'];
+    return (React.createElement(ScreenWrapper, { screen: 14, onBack: onBack },
+        React.createElement("div", { className: "pt-16 px-6" },
+            React.createElement("p", { className: "text-xs font-semibold text-terracotta-500 uppercase tracking-widest mb-2" }, "Your Coffee"),
+            React.createElement("h2", { className: "font-serif text-3xl text-stone-800 leading-tight mb-1" }, "What size is your cup?"),
+            React.createElement("p", { className: "text-stone-500 text-sm mb-8" }, "We'll adjust the blend to fit."),
+            React.createElement("div", { className: "grid grid-cols-4 gap-3 mb-8" }, sizes.map(s => {
+                const sm = SIZE_META[s];
+                const sel = size === s;
+                return (React.createElement("button", { key: s, onClick: () => setSize(s), className: "py-6 rounded-2xl border-2 flex items-center justify-center transition-all active:scale-95", style: { background: sel ? sm.color + '18' : 'white', borderColor: sel ? sm.color : '#E8E0D0' } },
+                    React.createElement("span", { className: "text-xl font-black", style: { color: sel ? sm.color : '#78716C' } }, s)));
+            })),
+            React.createElement("div", { className: "flex gap-3" },
+                React.createElement("button", { onClick: () => onSelect(null), className: "px-5 py-4 rounded-2xl border-2 border-sand text-stone-500 text-sm font-medium hover:border-stone-300 transition-colors flex-shrink-0" }, "Skip"),
+                React.createElement("button", { onClick: handleConfirm, disabled: !size, className: "flex-1 py-4 rounded-2xl font-semibold text-base transition-all active:scale-95", style: {
+                        background: size ? 'linear-gradient(135deg,#D4603A,#B84E2E)' : '#E8E0D0',
+                        color: size ? 'white' : '#A8A29E',
+                    } }, size ? 'Calculate My Blend →' : 'Pick a size above')))));
+}
+// ─── Daily Dose Tracker ───────────────────────────────────────────────────
+const UL_STATUS_COLORS = { ok: '#5E8A3F', warning: '#f97316', exceeded: '#dc2626' };
+function DailyDoseTracker({ email, refreshKey }) {
+    var _a, _b;
+    const [ledger, setLedger] = useState(null);
+    useEffect(() => {
+        if (!email)
+            return;
+        setLedger(readLocalLedger(email));
+    }, [email, refreshKey]);
+    if (!email || !ledger)
+        return null;
+    const eventCount = (_a = ledger === null || ledger === void 0 ? void 0 : ledger.event_count) !== null && _a !== void 0 ? _a : 0;
+    const analysis = ((_b = ledger === null || ledger === void 0 ? void 0 : ledger.analysis) !== null && _b !== void 0 ? _b : []).filter(a => a.amount_mg > 0);
+    if (eventCount === 0 || analysis.length === 0)
+        return null;
+    const hasAlert = analysis.some(a => a.status !== 'ok');
+    const fmtAmt = (mg) => mg >= 100 ? `${mg.toFixed(0)} mg`
+        : mg >= 1 ? `${mg.toFixed(1)} mg`
+            : `${(mg * 1000).toFixed(0)} µg`;
+    const fmtUL = (mg) => mg >= 1000 ? `${mg / 1000} g` : `${mg} mg`;
+    return (React.createElement("div", { className: "mx-6 mb-4 bg-white rounded-2xl border border-sand shadow-sm overflow-hidden" },
+        React.createElement("div", { className: "px-4 py-3 border-b border-sand/50 flex items-center justify-between" },
+            React.createElement("div", { className: "flex items-center gap-2" },
+                React.createElement(L.BarChart2, { size: 16, color: "#D4603A" }),
+                React.createElement("p", { className: "text-xs font-semibold text-stone-700 uppercase tracking-widest" }, "Today's Intake")),
+            React.createElement("span", { className: "text-xs text-stone-400" },
+                eventCount,
+                " serving",
+                eventCount !== 1 ? 's' : '',
+                " today")),
+        React.createElement("div", { className: "px-4 pt-3 pb-2 space-y-3" }, analysis.map(entry => {
+            const pct = Math.min(entry.ul_pct, 100);
+            const color = UL_STATUS_COLORS[entry.status];
+            return (React.createElement("div", { key: entry.nutrient_id },
+                React.createElement("div", { className: "flex justify-between items-baseline mb-1" },
+                    React.createElement("span", { className: "text-xs font-medium text-stone-700" }, entry.display),
+                    React.createElement("span", { className: "text-xs text-stone-400" },
+                        fmtAmt(entry.amount_mg),
+                        React.createElement("span", { className: "text-stone-300" },
+                            " / ",
+                            fmtUL(entry.ul_mg),
+                            " UL"))),
+                React.createElement("div", { className: "h-2 bg-sand rounded-full overflow-hidden" },
+                    React.createElement("div", { className: "h-full rounded-full transition-all duration-500", style: { width: `${pct}%`, background: color } })),
+                entry.status !== 'ok' && (React.createElement("p", { className: "text-xs mt-0.5 font-medium", style: { color } },
+                    entry.status === 'exceeded' ? '⚠️ Daily UL exceeded' : '⚡ Approaching daily limit',
+                    ' ',
+                    "(",
+                    entry.ul_pct.toFixed(0),
+                    "% of UL)"))));
+        })),
+        hasAlert && (React.createElement("div", { className: "px-4 pb-3" },
+            React.createElement("p", { className: "text-[10px] text-stone-400 leading-relaxed" }, "UL = EU/EFSA Tolerable Upper Intake Level from supplement sources only. Consult a healthcare professional if a limit is exceeded.")))));
+}
+// ─── Screen 15: Blend Result ──────────────────────────────────────────────
+// EU Annex XIII display order (vitamins → minerals → bioactives)
+const NRV_ORDER = [
+    'vitamin_a', 'vitamin_c', 'vitamin_d', 'vitamin_e', 'vitamin_k',
+    'vitamin_b1', 'vitamin_b2', 'vitamin_b3', 'vitamin_b5', 'vitamin_b6', 'vitamin_b7', 'vitamin_b9', 'vitamin_b12',
+    'calcium', 'phosphorus', 'magnesium', 'iron', 'zinc', 'copper', 'manganese',
+    'fluoride', 'selenium', 'chromium', 'molybdenum', 'iodine', 'potassium', 'sodium', 'chloride',
+];
+function NutritionFactsModal({ nutrients, engineResult, onClose }) {
+    if (!nutrients || Object.keys(nutrients).length === 0) {
+        return (React.createElement("div", { className: "fixed inset-0 bg-black/50 flex items-end z-50 animate-fadeIn", onClick: onClose },
+            React.createElement("div", { className: "w-full bg-white rounded-t-3xl p-6" },
+                React.createElement("p", { className: "text-stone-400 text-center py-8 text-sm" }, "No nutrient data available for this recipe."))));
+    }
+    const totalMl = Object.values(engineResult || {})
+        .filter(v => v.ml > 0)
+        .reduce((s, v) => s + v.ml, 0);
+    // Split into NRV-regulated (vitamins/minerals) and unregulated (bioactives)
+    const allEntries = Object.entries(nutrients);
+    const labelName = (id, data) => data.display_name ||
+        id.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    const withNRV = NRV_ORDER
+        .map(id => [id, nutrients[id]])
+        .filter(([, d]) => d && d.nrv_percent !== null && d.nrv_percent !== undefined);
+    const withNRVIds = new Set(withNRV.map(([id]) => id));
+    const withoutNRV = allEntries
+        .filter(([id, d]) => !withNRVIds.has(id) && (d.nrv_percent === null || d.nrv_percent === undefined))
+        .sort((a, b) => (b[1].amount_mg || 0) - (a[1].amount_mg || 0));
+    const S = {
+        wrap: { border: '2px solid #111', backgroundColor: '#fff', fontFamily: "'Arial', 'Helvetica', sans-serif", maxWidth: 420, margin: '0 auto' },
+        headerBox: { borderBottom: '9px solid #111', padding: '6px 10px 8px' },
+        titleLine: { fontWeight: 900, fontSize: 20, letterSpacing: '0.03em', textTransform: 'uppercase', color: '#111' },
+        servingLine: { fontSize: 11, color: '#333', marginTop: 1 },
+        colHead: { display: 'flex', borderBottom: '1px solid #111', padding: '3px 10px', backgroundColor: '#f5f5f5' },
+        colHeadLabel: { flex: 1, fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#444' },
+        colHeadAmount: { width: 80, fontSize: 9, fontWeight: 700, textAlign: 'right', textTransform: 'uppercase', letterSpacing: '0.06em', color: '#444' },
+        row: { display: 'flex', alignItems: 'center', borderBottom: '0.5px solid #ddd', padding: '5px 10px', backgroundColor: '#fff' },
+        rowAlt: { display: 'flex', alignItems: 'center', borderBottom: '0.5px solid #ddd', padding: '5px 10px', backgroundColor: '#fafafa' },
+        rowName: { flex: 1, fontSize: 12, color: '#111' },
+        rowAmount: { width: 80, fontSize: 12, textAlign: 'right', color: '#111' },
+        divider: { borderTop: '4px solid #111' },
+        footerBox: { borderTop: '2px solid #111', padding: '5px 10px 6px', backgroundColor: '#fafafa' },
+        footNote: { fontSize: 9, color: '#444', lineHeight: 1.4 },
+    };
+    return (React.createElement("div", { className: "fixed inset-0 bg-black/50 flex items-end z-50 animate-fadeIn", onClick: onClose },
+        React.createElement("div", { className: "w-full bg-white rounded-t-3xl max-h-[90vh] overflow-y-auto", onClick: e => e.stopPropagation() },
+            React.createElement("div", { style: { display: 'flex', justifyContent: 'center', padding: '10px 0 2px' } },
+                React.createElement("div", { style: { width: 40, height: 4, backgroundColor: '#d1d5db', borderRadius: 9 } })),
+            React.createElement("div", { style: { padding: '8px 20px 12px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' } },
+                React.createElement("div", null,
+                    React.createElement("p", { style: { fontSize: 11, fontWeight: 700, color: '#D4603A', textTransform: 'uppercase', letterSpacing: '0.08em' } }, "Personalised recipe"),
+                    React.createElement("h3", { style: { fontSize: 22, fontFamily: 'Georgia, serif', fontWeight: 400, color: '#1c1917', marginTop: 2 } }, "Supplement Information")),
+                React.createElement("button", { onClick: onClose, style: { background: 'none', border: 'none', padding: 4, cursor: 'pointer', color: '#9ca3af', marginTop: 2 } },
+                    React.createElement(L.X, { size: 22 }))),
+            React.createElement("div", { style: { padding: '0 16px 20px' } },
+                React.createElement("div", { style: S.wrap },
+                    React.createElement("div", { style: S.headerBox },
+                        React.createElement("div", { style: S.titleLine }, "Nutrition Information"),
+                        React.createElement("div", { style: S.servingLine },
+                            "Per serving\u2002\u00B7\u2002",
+                            totalMl.toFixed(1),
+                            " mL of concentrate")),
+                    React.createElement("div", { style: S.colHead },
+                        React.createElement("div", { style: S.colHeadLabel }, "Nutrient"),
+                        React.createElement("div", { style: S.colHeadAmount }, "Amount")),
+                    withNRV.map(([id, data], i) => (React.createElement("div", { key: id, style: i % 2 === 0 ? S.row : S.rowAlt },
+                        React.createElement("div", { style: S.rowName }, labelName(id, data)),
+                        React.createElement("div", { style: S.rowAmount }, data.value)))),
+                    withNRV.length > 0 && withoutNRV.length > 0 && React.createElement("div", { style: S.divider }),
+                    withoutNRV.map(([id, data], i) => (React.createElement("div", { key: id, style: (withNRV.length + i) % 2 === 0 ? S.row : S.rowAlt },
+                        React.createElement("div", { style: S.rowName }, labelName(id, data)),
+                        React.createElement("div", { style: S.rowAmount }, data.value)))),
+                    React.createElement("div", { style: S.footerBox },
+                        React.createElement("div", { style: S.footNote }, "Values per serving \u00B7 EU Regulation 1169/2011."))),
+                React.createElement("p", { style: { fontSize: 10, color: '#9ca3af', textAlign: 'center', marginTop: 10, lineHeight: 1.5 } }, "Values calculated for your personalised Viva Brew recipe.\u2002 Actual amounts may vary based on final formulation concentrations.")),
+            React.createElement("div", { style: { padding: '0 16px 32px' } },
+                React.createElement("button", { onClick: onClose, style: { width: '100%', padding: '14px', borderRadius: 16, backgroundColor: '#1c1917', color: '#fff', fontWeight: 600, fontSize: 15, border: 'none', cursor: 'pointer' } }, "Close")))));
+}
+// ─── Dispense / Purge / Calibrate Modal ──────────────────────────────────────
+const PUMP_IDX = { FOCUS: 0, IMMUNE: 1, RELAX: 2, ENERGY: 3, BALANCE: 4 };
+const PUMP_ORDER = ['FOCUS', 'IMMUNE', 'BALANCE', 'ENERGY', 'RELAX'];
+const K_DEFAULT = { FOCUS: 183.84, IMMUNE: 183.84, RELAX: 364.66, ENERGY: 183.84, BALANCE: 183.84 };
+const K_MAX = { FOCUS: 500, IMMUNE: 500, RELAX: 2000, ENERGY: 500, BALANCE: 500 };
+// Mirrors recipes.py CATALOGUE min_dose_ml / max_dose_ml / step_ml
+const PREMIX_LIMITS = {
+    FOCUS: { min: 0.5, max: 5.0, step: 0.5 },
+    IMMUNE: { min: 0.5, max: 5.0, step: 0.5 },
+    BALANCE: { min: 5.0, max: 30.0, step: 5.0 },
+    ENERGY: { min: 0.5, max: 5.0, step: 0.5 },
+    RELAX: { min: 0.5, max: 5.0, step: 0.5 },
+};
+// Mirrors nutritional_engine_filtered._CAP_ML + XS rule
+const SIZE_CAPS = { XS: 0, S: 10, M: 20, L: 30 };
+function DispenseModal({ recommendation, onClose, onDispenseComplete }) {
+    const [phase, setPhase] = useState('idle');
+    const active = PUMP_ORDER
+        .map(n => ({ name: n, info: recommendation[n] }))
+        .filter(({ info }) => info && info.ml > 0);
+    const totalMl = active.reduce((s, { info }) => s + info.ml, 0);
+    const simulate = () => {
+        if (onDispenseComplete)
+            onDispenseComplete(recommendation);
+        setPhase('done');
+    };
+    if (phase === 'done')
+        return (React.createElement("div", { style: { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'flex-end', zIndex: 60 }, onClick: onClose },
+            React.createElement("div", { style: { width: '100%', background: '#fff', borderRadius: '24px 24px 0 0', padding: '20px 20px 40px' }, onClick: e => e.stopPropagation() },
+                React.createElement("div", { style: { display: 'flex', justifyContent: 'center', padding: '0 0 12px' } },
+                    React.createElement("div", { style: { width: 40, height: 4, background: '#d1d5db', borderRadius: 9 } })),
+                React.createElement("div", { style: { textAlign: 'center', padding: '16px 0 8px' } },
+                    React.createElement("div", { style: { width: 60, height: 60, borderRadius: '50%', background: '#dcfce7', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px', fontSize: 28 } }, "\u2615"),
+                    React.createElement("p", { style: { fontWeight: 700, color: '#15803d', fontSize: 16 } }, "Simulated dispense complete!"),
+                    React.createElement("p", { style: { fontSize: 12, color: '#78716c', marginTop: 6 } }, "Nutrients logged \u2014 check Today's Intake below."),
+                    React.createElement("button", { onClick: onClose, style: { marginTop: 20, padding: '12px 32px', borderRadius: 14, background: '#1c1917', color: '#fff', fontWeight: 600, fontSize: 14, border: 'none', cursor: 'pointer' } }, "Done")))));
+    return (React.createElement("div", { style: { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'flex-end', zIndex: 60 }, onClick: onClose },
+        React.createElement("div", { style: { width: '100%', background: '#fff', borderRadius: '24px 24px 0 0', maxHeight: '80vh', overflowY: 'auto' }, onClick: e => e.stopPropagation() },
+            React.createElement("div", { style: { display: 'flex', justifyContent: 'center', padding: '10px 0 0' } },
+                React.createElement("div", { style: { width: 40, height: 4, background: '#d1d5db', borderRadius: 9 } })),
+            React.createElement("div", { style: { padding: '10px 20px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
+                React.createElement("div", null,
+                    React.createElement("p", { style: { fontSize: 10, fontWeight: 700, color: '#D4603A', textTransform: 'uppercase', letterSpacing: '0.08em' } }, "Offline Mode"),
+                    React.createElement("h3", { style: { fontSize: 20, fontFamily: 'Georgia, serif', fontWeight: 400, color: '#1c1917', marginTop: 2 } }, "Dispense")),
+                React.createElement("button", { onClick: onClose, style: { background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af', padding: 4 } },
+                    React.createElement(L.X, { size: 22 }))),
+            React.createElement("div", { style: { padding: '16px 20px 32px' } },
+                React.createElement("p", { style: { fontSize: 11, fontWeight: 700, color: '#44403c', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 8 } },
+                    "Recipe \u2014 ",
+                    active.length,
+                    " premix",
+                    active.length !== 1 ? 'es' : ''),
+                React.createElement("div", { style: { border: '1px solid #f0ede8', borderRadius: 12, overflow: 'hidden', marginBottom: 16 } },
+                    active.map(({ name, info }, i) => (React.createElement("div", { key: name, style: { display: 'flex', alignItems: 'center', gap: 10, padding: '9px 12px', borderBottom: i < active.length - 1 ? '1px solid #f5f0e8' : 'none' } },
+                        React.createElement("div", { style: { width: 10, height: 10, borderRadius: '50%', background: PREMIX_COLORS[name] } }),
+                        React.createElement("span", { style: { flex: 1, fontSize: 13, fontWeight: 600 } }, name),
+                        React.createElement("span", { style: { fontSize: 13, fontWeight: 700 } },
+                            info.ml.toFixed(1),
+                            " mL")))),
+                    React.createElement("div", { style: { display: 'flex', justifyContent: 'space-between', padding: '8px 12px', background: '#fafaf8', fontSize: 12, color: '#78716c' } },
+                        React.createElement("span", null, "Total"),
+                        React.createElement("span", { style: { fontWeight: 700, color: '#1c1917' } },
+                            totalMl.toFixed(1),
+                            " mL"))),
+                React.createElement("button", { onClick: simulate, style: { width: '100%', padding: 16, borderRadius: 16, fontWeight: 700, fontSize: 16, border: 'none', cursor: 'pointer',
+                        background: 'linear-gradient(135deg,#D4603A,#B84E2E)', color: '#fff',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 } },
+                    React.createElement(L.Zap, { size: 20 }),
+                    " Dispense")))));
+}
+// CSS keyframes
+if (!document.getElementById('dispense-styles')) {
+    const s = document.createElement('style');
+    s.id = 'dispense-styles';
+    s.textContent = '@keyframes spin{to{transform:rotate(360deg)}} @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}';
+    document.head.appendChild(s);
+}
+// ─── Custom Volume Screen ─────────────────────────────────────────────────────
+function CustomVolumeModal({ recommendation, sizeCap, onApply, onDispense, onClose }) {
+    const ALL = ['FOCUS', 'IMMUNE', 'BALANCE', 'ENERGY', 'RELAX'];
+    // Initialise from recommendation: if ml > 0 → use that volume, else start at min
+    const init = () => {
+        const vol = {};
+        const on = {};
+        ALL.forEach(n => {
+            var _a;
+            const lim = PREMIX_LIMITS[n];
+            const ml = ((_a = recommendation[n]) === null || _a === void 0 ? void 0 : _a.ml) || 0;
+            vol[n] = ml > 0 ? Math.min(Math.max(Math.round(ml / lim.step) * lim.step, lim.min), lim.max) : lim.min;
+            on[n] = ml > 0;
+        });
+        return { vol, on };
+    };
+    const { vol: initVol, on: initOn } = init();
+    const [volumes, setVolumes] = useState(initVol);
+    const [enabled, setEnabled] = useState(initOn);
+    const adjust = (name, delta) => {
+        const { min, max, step } = PREMIX_LIMITS[name];
+        setVolumes(prev => {
+            const next = Math.round((prev[name] + delta) / step) * step;
+            return next >= min && next <= max ? Object.assign(Object.assign({}, prev), { [name]: parseFloat(next.toFixed(1)) }) : prev;
+        });
+    };
+    const toggle = name => {
+        setEnabled(prev => (Object.assign(Object.assign({}, prev), { [name]: !prev[name] })));
+    };
+    const totalMl = ALL.filter(n => enabled[n]).reduce((s, n) => s + volumes[n], 0);
+    const overCap = sizeCap != null && sizeCap > 0 && totalMl > sizeCap;
+    const capPct = sizeCap > 0 ? Math.min(totalMl / sizeCap * 100, 100) : 0;
+    const buildCustom = () => {
+        const custom = {};
+        ALL.forEach(n => {
+            const ml = enabled[n] ? volumes[n] : 0;
+            custom[n] = Object.assign(Object.assign({}, recommendation[n]), { ml, doses: enabled[n] ? Math.round(volumes[n] / PREMIX_LIMITS[n].step) : 0 });
+        });
+        return custom;
+    };
+    const handleSave = () => { onApply(buildCustom()); onClose(); };
+    const handleDispenseNow = () => {
+        const custom = buildCustom();
+        onApply(custom);
+        onDispense(custom);
+        onClose();
+    };
+    return (React.createElement("div", { style: { position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', display: 'flex', alignItems: 'flex-end', zIndex: 60 }, onClick: onClose },
+        React.createElement("div", { style: { width: '100%', background: '#fff', borderRadius: '24px 24px 0 0', maxHeight: '90vh', overflowY: 'auto' }, onClick: e => e.stopPropagation() },
+            React.createElement("div", { style: { display: 'flex', justifyContent: 'center', padding: '10px 0 0' } },
+                React.createElement("div", { style: { width: 40, height: 4, background: '#d1d5db', borderRadius: 9 } })),
+            React.createElement("div", { style: { padding: '12px 20px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' } },
+                React.createElement("div", null,
+                    React.createElement("p", { style: { fontSize: 11, fontWeight: 700, color: '#D4603A', textTransform: 'uppercase', letterSpacing: '0.08em' } }, "Manual Blend"),
+                    React.createElement("h3", { style: { fontSize: 22, fontFamily: 'Georgia, serif', fontWeight: 400, color: '#1c1917', marginTop: 2 } }, "Adjust Volumes"),
+                    React.createElement("p", { style: { fontSize: 12, color: '#78716c', marginTop: 4 } }, "Tap a premix to include it, then set the exact dose.")),
+                React.createElement("button", { onClick: onClose, style: { background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af', padding: 4, marginTop: 2 } },
+                    React.createElement(L.X, { size: 22 }))),
+            React.createElement("div", { style: { padding: '16px 20px' } },
+                ALL.map(name => {
+                    const lim = PREMIX_LIMITS[name];
+                    const color = PREMIX_COLORS[name];
+                    const info = recommendation[name] || {};
+                    const isOn = enabled[name];
+                    const vol = volumes[name];
+                    const atMin = vol <= lim.min;
+                    const atMax = vol >= lim.max;
+                    return (React.createElement("div", { key: name, style: { marginBottom: 12, borderRadius: 16, border: `2px solid ${isOn ? color + '55' : '#f0ede8'}`,
+                            background: isOn ? color + '08' : '#fafaf8', transition: 'all 0.2s' } },
+                        React.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px' } },
+                            React.createElement("div", { style: { width: 36, height: 36, borderRadius: 10, background: color + '22', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } },
+                                React.createElement(Icon, { name: PREMIX_ICONS[name], size: 18, color: color })),
+                            React.createElement("div", { style: { flex: 1, minWidth: 0 } },
+                                React.createElement("p", { style: { fontSize: 13, fontWeight: 700, color: isOn ? '#1c1917' : '#9ca3af' } }, name),
+                                React.createElement("p", { style: { fontSize: 11, color: '#9ca3af', marginTop: 1, lineHeight: 1.3 } }, info.description || '')),
+                            React.createElement("button", { onClick: () => toggle(name), style: { flexShrink: 0, padding: '6px 14px', borderRadius: 20, border: 'none', cursor: 'pointer', fontWeight: 700, fontSize: 12, transition: 'all 0.2s',
+                                    background: isOn ? color : '#e7e5e4', color: isOn ? '#fff' : '#9ca3af' } }, isOn ? 'ON' : 'OFF')),
+                        isOn && (React.createElement("div", { style: { padding: '0 16px 14px' } },
+                            React.createElement("div", { style: { display: 'flex', alignItems: 'center', gap: 10 } },
+                                React.createElement("button", { onClick: () => adjust(name, -lim.step), disabled: atMin, style: { width: 40, height: 40, borderRadius: 12, border: `2px solid ${atMin ? '#e7e5e4' : color + '55'}`, background: '#fff',
+                                        fontSize: 20, fontWeight: 700, color: atMin ? '#d1d5db' : color, cursor: atMin ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } }, "\u2212"),
+                                React.createElement("div", { style: { flex: 1 } },
+                                    React.createElement("input", { type: "range", min: lim.min, max: lim.max, step: lim.step, value: vol, onChange: e => setVolumes(prev => (Object.assign(Object.assign({}, prev), { [name]: parseFloat(e.target.value) }))), style: { width: '100%', accentColor: color, cursor: 'pointer' } }),
+                                    React.createElement("div", { style: { display: 'flex', justifyContent: 'space-between', marginTop: 2 } },
+                                        React.createElement("span", { style: { fontSize: 10, color: '#9ca3af' } },
+                                            lim.min,
+                                            " mL"),
+                                        React.createElement("span", { style: { fontSize: 10, color: '#9ca3af' } },
+                                            lim.max,
+                                            " mL"))),
+                                React.createElement("button", { onClick: () => adjust(name, +lim.step), disabled: atMax, style: { width: 40, height: 40, borderRadius: 12, border: `2px solid ${atMax ? '#e7e5e4' : color + '55'}`, background: '#fff',
+                                        fontSize: 20, fontWeight: 700, color: atMax ? '#d1d5db' : color, cursor: atMax ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } }, "+")),
+                            React.createElement("div", { style: { display: 'flex', alignItems: 'baseline', justifyContent: 'center', gap: 4, marginTop: 6 } },
+                                React.createElement("span", { style: { fontSize: 28, fontWeight: 800, color } }, vol.toFixed(1)),
+                                React.createElement("span", { style: { fontSize: 13, color: '#78716c', fontWeight: 500 } }, "mL"),
+                                React.createElement("span", { style: { fontSize: 11, color: '#9ca3af', marginLeft: 4 } },
+                                    "(",
+                                    (vol * 1000).toFixed(0),
+                                    " \u00B5L \u00B7 step ",
+                                    lim.step,
+                                    " mL)"))))));
+                }),
+                React.createElement("div", { style: { position: 'sticky', bottom: 0, background: '#fff', paddingTop: 12, paddingBottom: 8, marginTop: 4 } },
+                    React.createElement("div", { style: { padding: '10px 14px', borderRadius: 12, marginBottom: 10,
+                            background: overCap ? '#fef2f2' : '#f5f0e8',
+                            border: overCap ? '1px solid #fecaca' : '1px solid transparent' } },
+                        React.createElement("div", { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: sizeCap > 0 ? 6 : 0 } },
+                            React.createElement("span", { style: { fontSize: 13, fontWeight: 600, color: overCap ? '#dc2626' : '#44403c' } }, "Total volume"),
+                            React.createElement("span", { style: { fontSize: 18, fontWeight: 800, color: overCap ? '#dc2626' : '#1c1917' } },
+                                totalMl.toFixed(1),
+                                " mL",
+                                sizeCap > 0 && (React.createElement("span", { style: { fontSize: 12, fontWeight: 400, color: overCap ? '#dc2626' : '#78716c', marginLeft: 6 } },
+                                    "/ ",
+                                    sizeCap,
+                                    " mL cup cap")))),
+                        sizeCap > 0 && (React.createElement("div", { style: { height: 5, background: '#e5e7eb', borderRadius: 5, overflow: 'hidden' } },
+                            React.createElement("div", { style: { height: '100%', borderRadius: 5, transition: 'width 0.3s ease',
+                                    background: overCap ? '#dc2626' : '#16a34a',
+                                    width: capPct + '%' } }))),
+                        overCap && (React.createElement("p", { style: { fontSize: 11, color: '#dc2626', marginTop: 4 } },
+                            "Exceeds cup capacity by ",
+                            (totalMl - sizeCap).toFixed(1),
+                            " mL \u2014 reduce volumes or disable premixes."))),
+                    React.createElement("button", { onClick: handleDispenseNow, disabled: totalMl === 0 || overCap, style: { width: '100%', padding: 16, borderRadius: 16, fontWeight: 700, fontSize: 16, border: 'none', cursor: 'pointer', marginBottom: 8,
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
+                            background: (totalMl === 0 || overCap) ? '#e7e5e4' : 'linear-gradient(135deg,#1c1917,#44403c)',
+                            color: (totalMl === 0 || overCap) ? '#a8a29e' : '#fff' } },
+                        React.createElement(L.Zap, { size: 18 }),
+                        "Dispense Custom Blend"),
+                    React.createElement("button", { onClick: handleSave, disabled: totalMl === 0, style: { width: '100%', padding: 10, borderRadius: 14, fontWeight: 600, fontSize: 13, border: '1.5px solid #e7e5e4',
+                            background: '#fff', color: totalMl === 0 ? '#a8a29e' : '#44403c', cursor: 'pointer' } }, "Save only (return to result screen)"))))));
+}
+function BlendResultScreen({ engineResult, selectedBeverage, name, email, onCheckin }) {
+    var _a;
+    const [showNutrition, setShowNutrition] = useState(false);
+    const [showDispense, setShowDispense] = useState(false);
+    const [showCustomise, setShowCustomise] = useState(false);
+    const [showBreakdown, setShowBreakdown] = useState(false);
+    const [customRecipe, setCustomRecipe] = useState(null);
+    const [ledgerRefreshKey, setLedgerRefreshKey] = useState(0);
+    const chartRef = useRef(null);
+    const chartInst = useRef(null);
+    const handleDispenseComplete = useCallback((recipe) => {
+        if (!email)
+            return;
+        recordLocalDispense(email, recipe, getCurrentMoment());
+        setLedgerRefreshKey(k => k + 1);
+    }, [email]);
+    // Handle both old (direct recommendation) and new (with nutrients) response structures
+    let recommendation = engineResult;
+    let nutrients = null;
+    if (engineResult && engineResult.recommendation) {
+        recommendation = engineResult.recommendation;
+        nutrients = engineResult.nutrients || null;
+    }
+    // Custom recipe overrides the engine recommendation for display & dispense
+    const effectiveRecipe = customRecipe || recommendation;
+    const entries = effectiveRecipe && !effectiveRecipe.error
+        ? Object.entries(effectiveRecipe).filter(([, v]) => v.ml > 0).sort((a, b) => b[1].ml - a[1].ml)
+        : [];
+    const blocked = recommendation && !recommendation.error && !customRecipe
+        ? Object.entries(recommendation).filter(([, v]) => v.ml === 0 && v.blocked_by && v.blocked_by.length > 0)
+        : [];
+    const totalMl = entries.reduce((s, [, v]) => s + v.ml, 0);
+    const totalDoses = entries.reduce((s, [, v]) => s + v.doses, 0);
+    useEffect(() => {
+        if (!chartRef.current || entries.length === 0)
+            return;
+        let cancelled = false;
+        const setup = () => {
+            if (cancelled)
+                return;
+            if (!window.Chart) {
+                setTimeout(setup, 150);
+                return;
+            }
+            if (chartInst.current) {
+                chartInst.current.destroy();
+                chartInst.current = null;
+            }
+            const ctx = chartRef.current && chartRef.current.getContext('2d');
+            if (!ctx)
+                return;
+            chartInst.current = new window.Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: entries.map(([n]) => n),
+                    datasets: [{
+                            data: entries.map(([, v]) => v.doses),
+                            backgroundColor: entries.map(([n]) => PREMIX_COLORS[n]),
+                            borderColor: '#FAFAF8',
+                            borderWidth: 3,
+                        }],
+                },
+                options: {
+                    responsive: false,
+                    cutout: '66%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { callbacks: { label: (c) => ` ${c.label}: ${c.raw} dose${c.raw !== 1 ? 's' : ''}` } },
+                    },
+                    animation: { duration: 900, easing: 'easeInOutQuart' },
+                },
+            });
+        };
+        setup();
+        return () => { cancelled = true; if (chartInst.current) {
+            chartInst.current.destroy();
+            chartInst.current = null;
+        } };
+    }, [engineResult]);
+    return (React.createElement("div", { className: "flex flex-col flex-1 min-h-dvh screen-enter", style: { background: '#FAFAF8', overflowY: 'auto' } },
+        React.createElement("div", { className: "px-6 pt-14 pb-5", style: { background: 'linear-gradient(160deg, #F5F0E8, #EDE5D4)' } },
+            React.createElement("p", { className: "text-xs font-semibold text-terracotta-500 uppercase tracking-widest mb-1" }, "Your Blend"),
+            React.createElement("h2", { className: "font-serif text-3xl text-stone-800 leading-tight" }, name ? `${name}'s Formula` : 'Your Formula'),
+            React.createElement("p", { className: "text-stone-500 text-sm mt-1" }, totalMl > 0
+                ? `${totalMl.toFixed(1)} mL per serving · ${entries.length} active premix${entries.length !== 1 ? 'es' : ''}`
+                : engineResult && !engineResult.error ? 'No premixes active for this profile right now' : 'Run server.py to generate your recommendation'),
+            selectedBeverage && (React.createElement("div", { className: "mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-terracotta-200 bg-white/70" },
+                React.createElement("span", { className: "text-xs font-semibold text-terracotta-700" },
+                    "Size ",
+                    selectedBeverage.size)))),
+        React.createElement("div", { className: "flex flex-col items-center py-6", style: { background: '#FAFAF8' } },
+            React.createElement("div", { className: "relative", style: { width: 220, height: 220 } },
+                entries.length > 0
+                    ? React.createElement("canvas", { ref: chartRef, width: "220", height: "220" })
+                    : (React.createElement("div", { className: "w-full h-full rounded-full border-4 border-sand flex items-center justify-center" },
+                        React.createElement(L.Coffee, { size: 40, color: "#D4603A" }))),
+                entries.length > 0 && (React.createElement("div", { className: "absolute inset-0 flex items-center justify-center pointer-events-none" },
+                    React.createElement("svg", { viewBox: "0 0 100 100", width: "90", height: "90", xmlns: "http://www.w3.org/2000/svg" },
+                        React.createElement("defs", null,
+                            React.createElement("linearGradient", { id: "sv-cup", x1: "0%", y1: "0%", x2: "100%", y2: "0%" },
+                                React.createElement("stop", { offset: "0%", stopColor: "#B8783C" }),
+                                React.createElement("stop", { offset: "18%", stopColor: "#DFA660" }),
+                                React.createElement("stop", { offset: "50%", stopColor: "#ECC07A" }),
+                                React.createElement("stop", { offset: "82%", stopColor: "#D49450" }),
+                                React.createElement("stop", { offset: "100%", stopColor: "#A46830" })),
+                            React.createElement("linearGradient", { id: "sv-coffee", x1: "0%", y1: "0%", x2: "0%", y2: "100%" },
+                                React.createElement("stop", { offset: "0%", stopColor: "#7A3C18" }),
+                                React.createElement("stop", { offset: "100%", stopColor: "#2A0E04" })),
+                            React.createElement("linearGradient", { id: "sv-foam", x1: "0%", y1: "0%", x2: "0%", y2: "100%" },
+                                React.createElement("stop", { offset: "0%", stopColor: "#FFF9F0" }),
+                                React.createElement("stop", { offset: "100%", stopColor: "#EAD8B2" })),
+                            React.createElement("linearGradient", { id: "sv-saucer", x1: "0%", y1: "0%", x2: "100%", y2: "0%" },
+                                React.createElement("stop", { offset: "0%", stopColor: "#B8783C" }),
+                                React.createElement("stop", { offset: "48%", stopColor: "#ECC07A" }),
+                                React.createElement("stop", { offset: "100%", stopColor: "#A46830" })),
+                            React.createElement("filter", { id: "sv-shadow", x: "-14%", y: "-10%", width: "128%", height: "128%" },
+                                React.createElement("feDropShadow", { dx: "1", dy: "3", stdDeviation: "3", floodColor: "#00000020" })),
+                            React.createElement("clipPath", { id: "sv-clip" },
+                                React.createElement("path", { d: "M 27 36 L 73 36 L 68 72 L 32 72 Z" }))),
+                        React.createElement("path", { d: "M 40 32 C 37 25, 43 21, 40 14", fill: "none", stroke: "#C8BAA8", strokeWidth: "1.6", strokeLinecap: "round", opacity: "0.42" }),
+                        React.createElement("path", { d: "M 50 31 C 47 23, 54 18, 50 11", fill: "none", stroke: "#C8BAA8", strokeWidth: "1.6", strokeLinecap: "round", opacity: "0.34" }),
+                        React.createElement("path", { d: "M 60 32 C 57 25, 63 21, 60 14", fill: "none", stroke: "#C8BAA8", strokeWidth: "1.5", strokeLinecap: "round", opacity: "0.26" }),
+                        React.createElement("ellipse", { cx: "51", cy: "83", rx: "32", ry: "4", fill: "#00000012" }),
+                        React.createElement("ellipse", { cx: "50", cy: "80", rx: "34", ry: "5.5", fill: "url(#sv-saucer)" }),
+                        React.createElement("ellipse", { cx: "50", cy: "79.5", rx: "31", ry: "3.8", fill: "none", stroke: "#F2C880", strokeWidth: "0.7", opacity: "0.4" }),
+                        React.createElement("g", { filter: "url(#sv-shadow)" },
+                            React.createElement("path", { d: "M 25 33 L 75 33 L 70 74 L 30 74 Z", fill: "url(#sv-cup)" }),
+                            React.createElement("path", { d: "M 75 43 C 93 41, 95 68, 75 68 L 75 63 C 86 64, 87 50, 75 51 Z", fill: "url(#sv-cup)" })),
+                        React.createElement("path", { d: "M 75 43 C 93 41, 95 68, 75 68", fill: "none", stroke: "#9A6030", strokeWidth: "0.8", opacity: "0.28" }),
+                        React.createElement("g", { clipPath: "url(#sv-clip)" },
+                            React.createElement("rect", { x: "24", y: "53", width: "53", height: "22", fill: "url(#sv-coffee)" }),
+                            React.createElement("path", { d: "M 28 53 Q 39 51.5 50 53 Q 62 54.5 69 53", fill: "none", stroke: "#A05428", strokeWidth: "0.9", opacity: "0.5" }),
+                            React.createElement("rect", { x: "24", y: "36", width: "53", height: "17", fill: "url(#sv-foam)" }),
+                            React.createElement("path", { d: "M 29 44 Q 41 42 53 44 Q 64 46 70 44", fill: "none", stroke: "#DDB86A", strokeWidth: "0.8", opacity: "0.28" }),
+                            React.createElement("path", { d: "M 29 49 Q 43 47 55 49 Q 65 51 70 49", fill: "none", stroke: "#D4A85A", strokeWidth: "0.6", opacity: "0.18" })),
+                        React.createElement("path", { d: "M 25 33 Q 50 31.5 75 33", fill: "none", stroke: "#F6E4C0", strokeWidth: "2", strokeLinecap: "round", opacity: "0.88" }),
+                        React.createElement("path", { d: "M 26.5 38 L 31 71", stroke: "#FFE8CC", strokeWidth: "4", strokeLinecap: "round", opacity: "0.14" }),
+                        React.createElement("path", { d: "M 30 74 Q 50 75.5 70 74", fill: "none", stroke: "#8A5C28", strokeWidth: "0.9", opacity: "0.2" }))))),
+            entries.length > 0 && (React.createElement("div", { className: "flex flex-wrap justify-center gap-3 px-6 mt-4" }, entries.map(([n]) => (React.createElement("div", { key: n, className: "flex items-center gap-1.5" },
+                React.createElement("div", { className: "w-2.5 h-2.5 rounded-full flex-shrink-0", style: { background: PREMIX_COLORS[n] } }),
+                React.createElement("span", { className: "text-xs font-medium text-stone-600" }, n))))))),
+        React.createElement("div", { className: "px-6 pb-4 space-y-3" },
+            entries.length === 0 ? (React.createElement("div", { className: "bg-white rounded-2xl p-6 text-center border border-sand shadow-sm" },
+                React.createElement("p", { className: "text-stone-400 text-sm" }, engineResult && !engineResult.error
+                    ? 'No premixes recommended at this moment. Try the Daily Check-In to refine.'
+                    : 'Could not connect to the engine. Make sure server.py is running.'))) : (entries.map(([premix, info]) => (React.createElement("div", { key: premix, className: "bg-white rounded-2xl p-4 shadow-sm border border-sand/50 flex items-center gap-3" },
+                React.createElement("div", { className: "w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0", style: { background: PREMIX_COLORS[premix] + '22' } },
+                    React.createElement(Icon, { name: PREMIX_ICONS[premix], size: 20, color: PREMIX_COLORS[premix] })),
+                React.createElement("div", { className: "flex-1 min-w-0" },
+                    React.createElement("p", { className: "font-semibold text-stone-800 text-sm" }, premix),
+                    React.createElement("p", { className: "text-xs text-stone-500 mt-0.5 leading-tight" }, info.description)),
+                React.createElement("div", { className: "text-right flex-shrink-0" },
+                    React.createElement("p", { className: "font-bold text-stone-800 text-xl leading-none" }, info.ml.toFixed(1)),
+                    React.createElement("p", { className: "text-xs text-stone-400 mt-0.5" }, "mL")))))),
+            blocked.map(([premix, info]) => (React.createElement("div", { key: premix, className: "rounded-2xl p-4 border border-sand flex items-center gap-3 opacity-40", style: { background: '#F5F0E8' } },
+                React.createElement("div", { className: "w-11 h-11 rounded-xl bg-sand flex items-center justify-center flex-shrink-0" },
+                    React.createElement(Icon, { name: PREMIX_ICONS[premix], size: 20, color: "#a8a29e" })),
+                React.createElement("div", { className: "flex-1 min-w-0" },
+                    React.createElement("p", { className: "font-medium text-stone-500 text-sm" }, premix),
+                    React.createElement("p", { className: "text-xs text-stone-400 mt-0.5 truncate" }, info.blocked_by[0])),
+                React.createElement("p", { className: "text-stone-400 font-medium text-sm flex-shrink-0" }, "\u2014"))))),
+        React.createElement(DailyDoseTracker, { email: email, refreshKey: ledgerRefreshKey }),
+        React.createElement("div", { className: "px-6 pb-12 pt-4 mt-auto space-y-3" },
+            entries.length > 0 && (React.createElement("button", { onClick: () => setShowDispense(true), className: "w-full py-4 rounded-2xl font-semibold text-base shadow-lg active:scale-95 transition-all flex items-center justify-center gap-2", style: { background: 'linear-gradient(135deg, #D4603A, #B84E2E)', color: 'white' } },
+                React.createElement(L.Zap, { size: 20 }),
+                "Dispense",
+                customRecipe ? ' Custom' : '')),
+            React.createElement("button", { onClick: onCheckin, className: "w-full py-3 rounded-2xl font-semibold text-base border-2 border-terracotta-200 text-terracotta-600 hover:bg-terracotta-50 active:scale-95 transition-all flex items-center justify-center gap-2" },
+                React.createElement(L.ClipboardList, { size: 18 }),
+                "Daily Check-In"),
+            nutrients && Object.keys(nutrients).length > 0 && (React.createElement("button", { onClick: () => setShowNutrition(true), className: "w-full py-3 rounded-2xl font-semibold text-base border-2 border-sage-300 text-sage-600 hover:bg-sage-50 active:scale-95 transition-all flex items-center justify-center gap-2" },
+                React.createElement(L.Leaf, { size: 18 }),
+                "Nutrition Facts")),
+            recommendation && !recommendation.error && (React.createElement("button", { onClick: () => setShowCustomise(true), className: "w-full py-3 rounded-2xl font-semibold text-base active:scale-95 transition-all flex items-center justify-center gap-2", style: { border: '2px solid #E8E0D0', color: '#78716C', background: customRecipe ? '#fef3c7' : '#fff' } },
+                React.createElement(L.SlidersHorizontal, { size: 18 }),
+                customRecipe ? 'Edit Volumes' : 'Adjust Volumes',
+                customRecipe && (React.createElement("span", { style: { marginLeft: 6, fontSize: 11, background: '#F59E0B', color: '#fff', borderRadius: 20, padding: '2px 8px', fontWeight: 700 } }, "CUSTOM")))),
+            customRecipe && (React.createElement("button", { onClick: () => setCustomRecipe(null), style: { width: '100%', background: 'none', border: 'none', cursor: 'pointer', fontSize: 12, color: '#9ca3af', textDecoration: 'underline', padding: '2px 0' } }, "Reset to recommended blend")),
+            recommendation && !recommendation.error && (React.createElement("button", { onClick: () => setShowBreakdown(true), className: "w-full text-center text-xs text-stone-300 hover:text-stone-400 transition-colors pt-2 pb-1", style: { background: 'none', border: 'none', cursor: 'pointer' } }, "How was this formula calculated?"))),
+        showNutrition && (React.createElement(NutritionFactsModal, { nutrients: nutrients, engineResult: recommendation, onClose: () => setShowNutrition(false) })),
+        showDispense && (React.createElement(DispenseModal, { recommendation: effectiveRecipe, onClose: () => setShowDispense(false), onDispenseComplete: handleDispenseComplete })),
+        showCustomise && (React.createElement(CustomVolumeModal, { recommendation: effectiveRecipe, sizeCap: selectedBeverage ? ((_a = SIZE_CAPS[selectedBeverage.size]) !== null && _a !== void 0 ? _a : null) : null, onApply: r => setCustomRecipe(r), onDispense: () => { setShowCustomise(false); setShowDispense(true); }, onClose: () => setShowCustomise(false) })),
+        showBreakdown && (React.createElement(FormulaBreakdownModal, { recommendation: recommendation, onClose: () => setShowBreakdown(false) }))));
+}
+// ─── Formula Breakdown Modal ──────────────────────────────────────────────
+const PREMIX_COLORS_BK = { FOCUS: '#3B82F6', IMMUNE: '#22C55E', BALANCE: '#F59E0B', ENERGY: '#F97316', RELAX: '#8B5CF6' };
+function FormulaBreakdownModal({ recommendation, onClose }) {
+    const premixes = ['FOCUS', 'IMMUNE', 'BALANCE', 'ENERGY', 'RELAX'];
+    const active = premixes.filter(p => recommendation[p] && recommendation[p].ml > 0);
+    const blocked = premixes.filter(p => recommendation[p] && recommendation[p].ml === 0 && recommendation[p].blocked_by && recommendation[p].blocked_by.length > 0);
+    return (React.createElement("div", { className: "fixed inset-0 bg-black/40 flex items-end z-50 animate-fadeIn", style: { maxWidth: 390, left: 0, right: 0, margin: '0 auto' }, onClick: onClose },
+        React.createElement("div", { className: "w-full bg-white rounded-t-3xl max-h-[85vh] overflow-y-auto", onClick: e => e.stopPropagation() },
+            React.createElement("div", { className: "flex justify-center pt-3 pb-1" },
+                React.createElement("div", { className: "w-10 h-1 bg-sand rounded-full" })),
+            React.createElement("div", { className: "px-6 pt-3 pb-4 flex items-start justify-between" },
+                React.createElement("div", null,
+                    React.createElement("p", { className: "text-xs font-semibold text-terracotta-500 uppercase tracking-widest mb-1" }, "Formula Logic"),
+                    React.createElement("h3", { className: "font-serif text-2xl text-stone-800" }, "How your blend was built"),
+                    React.createElement("p", { className: "text-xs text-stone-400 mt-1" }, "Score rules applied at this moment of day")),
+                React.createElement("button", { onClick: onClose, className: "w-9 h-9 rounded-full bg-oat flex items-center justify-center hover:bg-sand transition-colors mt-1 flex-shrink-0" },
+                    React.createElement(L.X, { size: 18, color: "#78716C" }))),
+            React.createElement("div", { className: "px-6 pb-10 space-y-4" },
+                active.map(p => {
+                    const info = recommendation[p];
+                    const color = PREMIX_COLORS_BK[p];
+                    const positives = (info.breakdown || []).filter(r => r.startsWith('+'));
+                    const negatives = (info.breakdown || []).filter(r => r.startsWith('-') || r.startsWith('*'));
+                    return (React.createElement("div", { key: p, className: "bg-white rounded-2xl border border-sand shadow-sm overflow-hidden" },
+                        React.createElement("div", { className: "flex items-center gap-3 px-4 py-3 border-b border-sand/60", style: { background: color + '0c' } },
+                            React.createElement("div", { className: "w-2.5 h-2.5 rounded-full flex-shrink-0", style: { background: color } }),
+                            React.createElement("span", { className: "font-semibold text-stone-800 flex-1" }, p),
+                            React.createElement("span", { className: "text-xs font-semibold px-2 py-0.5 rounded-full text-white", style: { background: color } },
+                                info.score,
+                                " pts \u2192 ",
+                                info.ml.toFixed(1),
+                                " mL")),
+                        React.createElement("div", { className: "px-4 py-3 space-y-1" },
+                            positives.map((r, i) => (React.createElement("div", { key: i, className: "flex items-baseline gap-2" },
+                                React.createElement("span", { className: "text-xs font-mono text-sage-600 flex-shrink-0 w-12 text-right" }, r.split(' ')[0]),
+                                React.createElement("span", { className: "text-xs text-stone-500" }, r.split(' ').slice(1).join(' '))))),
+                            negatives.map((r, i) => (React.createElement("div", { key: i, className: "flex items-baseline gap-2" },
+                                React.createElement("span", { className: "text-xs font-mono text-stone-300 flex-shrink-0 w-12 text-right" }, r.startsWith('*') ? '×0' : r.split(' ')[0]),
+                                React.createElement("span", { className: "text-xs text-stone-300" }, r.startsWith('*') ? r.slice(3) : r.split(' ').slice(1).join(' '))))))));
+                }),
+                blocked.map(p => {
+                    const info = recommendation[p];
+                    const color = PREMIX_COLORS_BK[p];
+                    return (React.createElement("div", { key: p, className: "rounded-2xl border border-sand overflow-hidden opacity-50" },
+                        React.createElement("div", { className: "flex items-center gap-3 px-4 py-3 bg-oat" },
+                            React.createElement("div", { className: "w-2.5 h-2.5 rounded-full flex-shrink-0 bg-stone-300" }),
+                            React.createElement("span", { className: "font-semibold text-stone-500 flex-1" }, p),
+                            React.createElement("span", { className: "text-xs text-stone-400" }, "excluded")),
+                        React.createElement("div", { className: "px-4 py-2" }, (info.blocked_by || []).map((r, i) => (React.createElement("p", { key: i, className: "text-xs text-stone-400" }, r))))));
+                })))));
+}
+// ─── Daily Check-In Modal ─────────────────────────────────────────────────
+function DailyCheckinModal({ profileJSON, selectedBeverage, onClose, onUpdateResult }) {
+    const [feelings, setFeelings] = useState([]);
+    const [sleepHours, setSleep] = useState(7);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState(null);
+    const [updated, setUpdated] = useState(null);
+    const FEELINGS = [
+        { id: 'fatigued', label: 'Feeling tired', emoji: '😴' },
+        { id: 'stressed', label: 'Feeling stressed', emoji: '😰' },
+        { id: 'not_well', label: 'Under the weather', emoji: '🤒' },
+    ];
+    const toggle = (id) => setFeelings(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+    const submit = async () => {
+        setLoading(true);
+        setError(null);
+        const checkin = {
+            fatigued: feelings.includes('fatigued'),
+            stressed: feelings.includes('stressed'),
+            not_well: feelings.includes('not_well'),
+            sleep_hours: sleepHours,
+            stress_level: feelings.includes('stressed') ? 8 : 4,
+        };
+        const profile = profileJSON || JSON.parse(localStorage.getItem('viva_brew_profile') || 'null');
+        if (!profile) {
+            setError('No profile found — complete the onboarding first.');
+            setLoading(false);
+            return;
+        }
+        try {
+            const engineData = normalizeOffline(profile);
+            engineData.daily_checkin = {
+                fatigued: checkin.fatigued,
+                stressed: checkin.stressed,
+                not_well: checkin.not_well,
+            };
+            if (checkin.sleep_hours !== undefined) {
+                engineData.wearable_data = { sleep_duration: checkin.sleep_hours, stress_lvl: checkin.stress_level || 5, steps: 7000 };
+                engineData.user_integrations.wearable_connected = true;
+            }
+            let rec = computeOfflineRecommendation(engineData);
+            if (selectedBeverage)
+                rec = applyCoffeeFilterOffline(rec, selectedBeverage);
+            for (const [p, info] of Object.entries(rec)) {
+                const c = PREMIX_CATALOGUE_JS[p];
+                if (c) {
+                    info.claim = c.claim;
+                    info.description = c.description;
+                }
+            }
+            const nutrients = computeNutrientsOffline(rec);
+            const data = { recommendation: rec, nutrients };
+            setUpdated(data);
+            onUpdateResult(data);
+        }
+        catch (e) {
+            setError('Computation failed: ' + e.message);
+        }
+        finally {
+            setLoading(false);
+        }
+    };
+    const updEntries = (updated === null || updated === void 0 ? void 0 : updated.recommendation)
+        ? Object.entries(updated.recommendation).filter(([, v]) => v.ml > 0).sort((a, b) => b[1].ml - a[1].ml)
+        : [];
+    return (React.createElement("div", { className: "fixed inset-0 z-50 flex flex-col justify-end", style: { maxWidth: 390, left: 0, right: 0, margin: '0 auto' } },
+        React.createElement("div", { className: "absolute inset-0 bg-black/40", style: { backdropFilter: 'blur(4px)' }, onClick: onClose }),
+        React.createElement("div", { className: "relative bg-white rounded-t-3xl px-6 pt-5 pb-10 shadow-2xl screen-enter" },
+            React.createElement("div", { className: "w-10 h-1 bg-sand rounded-full mx-auto mb-5" }),
+            React.createElement("div", { className: "flex items-start justify-between mb-5" },
+                React.createElement("div", null,
+                    React.createElement("h3", { className: "font-serif text-2xl text-stone-800" }, "Daily Check-In"),
+                    React.createElement("p", { className: "text-sm text-stone-500 mt-0.5" }, "Tell us how you're feeling today")),
+                React.createElement("button", { onClick: onClose, className: "w-9 h-9 rounded-full bg-oat flex items-center justify-center hover:bg-sand transition-colors mt-0.5" },
+                    React.createElement(L.X, { size: 18, color: "#78716C" }))),
+            !updated ? (React.createElement(React.Fragment, null,
+                React.createElement("p", { className: "text-xs font-semibold text-stone-500 uppercase tracking-widest mb-3" }, "How are you feeling right now?"),
+                React.createElement("div", { className: "flex flex-col gap-2 mb-6" }, FEELINGS.map(f => {
+                    const sel = feelings.includes(f.id);
+                    return (React.createElement("button", { key: f.id, onClick: () => toggle(f.id), className: `flex items-center gap-3 px-4 py-3 rounded-2xl border-2 text-left transition-all ${sel ? 'border-terracotta-400 bg-terracotta-50' : 'border-sand bg-cream hover:border-terracotta-200'}` },
+                        React.createElement("span", { className: "text-2xl" }, f.emoji),
+                        React.createElement("span", { className: `font-medium text-sm flex-1 ${sel ? 'text-terracotta-700' : 'text-stone-700'}` }, f.label),
+                        sel && React.createElement(L.Check, { size: 16, color: "#D4603A" })));
+                })),
+                React.createElement("div", { className: "mb-7" },
+                    React.createElement("p", { className: "text-xs font-semibold text-stone-500 uppercase tracking-widest mb-3" },
+                        "Sleep last night \u2014",
+                        ' ',
+                        React.createElement("span", { className: "text-terracotta-600 font-bold" },
+                            sleepHours % 1 === 0 ? sleepHours : sleepHours.toFixed(1),
+                            "h")),
+                    React.createElement("input", { type: "range", min: "3", max: "10", step: "0.5", value: sleepHours, onChange: e => setSleep(parseFloat(e.target.value)), className: "w-full", style: { accentColor: '#D4603A' } }),
+                    React.createElement("div", { className: "flex justify-between text-xs text-stone-400 mt-1" },
+                        React.createElement("span", null, "3 h"),
+                        React.createElement("span", null, "6.5 h"),
+                        React.createElement("span", null, "10 h"))),
+                error && (React.createElement("div", { className: "mb-4 px-4 py-3 rounded-xl bg-red-50 border border-red-200" },
+                    React.createElement("p", { className: "text-sm text-red-600" }, error))),
+                React.createElement("button", { onClick: submit, disabled: loading, className: "w-full py-4 rounded-2xl font-semibold text-base transition-all flex items-center justify-center gap-2", style: { background: loading ? '#E8E0D0' : 'linear-gradient(135deg, #D4603A, #B84E2E)', color: loading ? '#A8A29E' : 'white' } }, loading
+                    ? React.createElement(React.Fragment, null,
+                        React.createElement(L.Loader2, { size: 20, className: "animate-spin" }),
+                        " Updating blend\u2026")
+                    : React.createElement(React.Fragment, null,
+                        React.createElement(L.RefreshCw, { size: 20 }),
+                        " Update My Blend")))) : (React.createElement(React.Fragment, null,
+                React.createElement("div", { className: "flex flex-col items-center text-center mb-5" },
+                    React.createElement("div", { className: "w-14 h-14 rounded-full flex items-center justify-center mb-3", style: { background: '#F2F5F0' } },
+                        React.createElement(L.CheckCircle2, { size: 28, color: "#5E8A3F" })),
+                    React.createElement("h4", { className: "font-serif text-xl text-stone-800 mb-1" }, "Blend Updated!"),
+                    React.createElement("p", { className: "text-sm text-stone-500" }, "Today's adjusted formula")),
+                React.createElement("div", { className: "space-y-2 mb-6" }, updEntries.length === 0
+                    ? React.createElement("p", { className: "text-center text-stone-400 text-sm py-4" }, "No premixes recommended right now")
+                    : updEntries.map(([premix, info]) => (React.createElement("div", { key: premix, className: "flex items-center gap-3 px-4 py-3 rounded-xl", style: { background: '#F5F0E8' } },
+                        React.createElement("div", { className: "w-2.5 h-2.5 rounded-full flex-shrink-0", style: { background: PREMIX_COLORS[premix] } }),
+                        React.createElement("span", { className: "font-medium text-stone-700 text-sm flex-1" }, premix),
+                        React.createElement("span", { className: "font-bold text-stone-800" },
+                            info.ml.toFixed(1),
+                            " mL"))))),
+                React.createElement("button", { onClick: onClose, className: "w-full py-4 rounded-2xl bg-terracotta-500 text-white font-semibold text-base hover:bg-terracotta-600 transition-all" }, "Done"))))));
+}
+// ─── Toast ────────────────────────────────────────────────────────────────
+function Toast({ message, visible }) {
+    if (!visible)
+        return null;
+    return (React.createElement("div", { className: "fixed bottom-8 left-1/2 -translate-x-1/2 z-50 toast" },
+        React.createElement("div", { className: "bg-stone-800 text-white text-sm font-medium px-5 py-3 rounded-2xl shadow-xl whitespace-nowrap" }, message)));
+}
+// ─── Main App ─────────────────────────────────────────────────────────────
+function WellNesOnboarding() {
+    var _a, _b;
+    const [state, dispatch] = useReducer(reducer, initState);
+    const [toast, setToast] = useState({ visible: false, msg: '' });
+    const toastTimer = useRef(null);
+    const showToast = (msg) => {
+        if (toastTimer.current)
+            clearTimeout(toastTimer.current);
+        setToast({ visible: true, msg });
+        toastTimer.current = setTimeout(() => setToast({ visible: false, msg: '' }), 2400);
+    };
+    const go = (screen) => dispatch({ type: 'GO_TO', screen });
+    const buildJSON = () => {
+        const b = state.biometrics;
+        let heightCm = b.heightCm ? parseInt(b.heightCm) : undefined;
+        if (!heightCm && b.heightFt) {
+            heightCm = Math.round(parseInt(b.heightFt) * 30.48 + (parseInt(b.heightIn) || 0) * 2.54);
+        }
+        let weightKg = b.weightKg ? parseFloat(b.weightKg) : undefined;
+        if (!weightKg && b.weightLbs) {
+            weightKg = Math.round(parseFloat(b.weightLbs) * 0.453592 * 10) / 10;
+        }
+        return {
+            meta: { version: '3.0.0', completedAt: new Date().toISOString() },
+            goals: state.goals,
+            coffee_preferences: state.coffee,
+            benefits: state.coffeeBenefits,
+            dietary: {
+                diets: state.dietary.diets,
+                sensitivities: state.dietary.sensitivities,
+                health: state.dietary.health,
+            },
+            other: state.anythingElse || null,
+            biometrics: {
+                age: b.age ? parseInt(b.age) : undefined,
+                gender: b.gender ? b.gender.toLowerCase().replace(/\s+/g, '_') : undefined,
+                height_cm: heightCm,
+                weight_kg: weightKg,
+            },
+            activity: {
+                weekday: state.activity.weekday || null,
+                lifestyle: state.activity.lifestyle || null,
+            },
+            user: {
+                name: state.name || undefined,
+                email: state.email,
+                calendar_access: state.calendarAccess,
+                wearable_connected: state.wearableConnected,
+            },
+        };
+    };
+    const handleBuild = () => {
+        const data = buildJSON();
+        dispatch({ type: 'SET_PROFILE_JSON', value: data });
+        localStorage.setItem('viva_brew_profile', JSON.stringify(data));
+        go(14);
+    };
+    const { currentScreen: s } = state;
+    return (React.createElement("div", { className: "flex flex-col flex-1 relative", style: { fontFamily: "'DM Sans', system-ui, sans-serif" } },
+        s === 0 && (React.createElement(PersonaSelectScreen, { onSignIn: (profile) => {
+                const data = Object.assign(Object.assign({}, profile.json), { meta: { version: '3.0.0', completedAt: new Date().toISOString() } });
+                dispatch({ type: 'SET_PROFILE_JSON', value: data });
+                localStorage.setItem('viva_brew_profile', JSON.stringify(data));
+                go(14);
+            }, onBack: () => go(1) })),
+        s === 1 && React.createElement(SplashScreen, { onNext: () => go(2), onDemoProfiles: () => go(0) }),
+        s === 2 && React.createElement(PopupScreen, { onNext: () => go(3) }),
+        s === 3 && (React.createElement(GoalsScreen, { goals: state.goals, onToggle: id => dispatch({ type: 'TOGGLE_GOAL', id }), onNext: () => go(4), onBack: () => go(2) })),
+        s === 4 && (React.createElement(CoffeePreferencesScreen, { coffee: state.coffee, coffeeBenefits: state.coffeeBenefits, onSwipe: (key, value) => dispatch({ type: 'SET_COFFEE', key, value }), onToggleBenefit: (timeSlot, benefit) => dispatch({ type: 'TOGGLE_COFFEE_BENEFIT', timeSlot, benefit }), onNext: () => go(6), onBack: () => go(3) })),
+        s === 6 && (React.createElement(AnythingElseScreen, { dietary: state.dietary, onToggle: (cat, id) => dispatch({ type: 'TOGGLE_DIETARY', category: cat, id }), other: state.anythingElse, onOther: v => dispatch({ type: 'SET_ANYTHING_ELSE', value: v }), onNext: () => go(7), onBack: () => go(4) })),
+        s === 7 && (React.createElement(BiometricsScreen, { bio: state.biometrics, onBio: (k, v) => dispatch({ type: 'SET_BIO', key: k, value: v }), onNext: () => go(8), onBack: () => go(6), showToast: () => showToast('Wearable sync coming soon') })),
+        s === 8 && (React.createElement(ActivityScreen, { activity: state.activity, onActivity: (k, v) => dispatch({ type: 'SET_ACTIVITY', key: k, value: v }), onNext: () => go(9), onBack: () => go(7) })),
+        s === 9 && (React.createElement(CalendarScreen, { onChoice: v => { dispatch({ type: 'SET_CALENDAR', value: v }); go(10); }, onBack: () => go(8) })),
+        s === 10 && (React.createElement(NameEmailScreen, { name: state.name, email: state.email, onName: v => dispatch({ type: 'SET_NAME', value: v }), onEmail: v => dispatch({ type: 'SET_EMAIL', value: v }), onNext: () => go(11), onBack: () => go(9) })),
+        s === 11 && (React.createElement(SummaryScreen, { state: state, dispatch: dispatch, onBuild: handleBuild, onBack: () => go(10) })),
+        s === 14 && (React.createElement(CoffeeSelectScreen, { onSelect: (bev) => {
+                dispatch({ type: 'SET_BEVERAGE', value: bev });
+                go(12);
+            }, onBack: () => go(11) })),
+        s === 12 && (React.createElement(LoadingScreen, { profileJSON: state.profileJSON, selectedBeverage: state.selectedBeverage, onDone: (result) => {
+                dispatch({ type: 'SET_ENGINE_RESULT', value: result });
+                go(15);
+            } })),
+        s === 15 && (React.createElement(BlendResultScreen, { engineResult: state.engineResult, selectedBeverage: state.selectedBeverage, name: state.name, email: state.email || ((_b = (_a = state.profileJSON) === null || _a === void 0 ? void 0 : _a.user) === null || _b === void 0 ? void 0 : _b.email), onCheckin: () => dispatch({ type: 'SET_CHECKIN_OPEN', value: true }) })),
+        s > 2 && s < 12 && React.createElement(ProgressBar, { current: s > 5 ? s - 3 : s - 2, total: 8 }),
+        React.createElement(Toast, { message: toast.msg, visible: toast.visible }),
+        state.checkinOpen && (React.createElement(DailyCheckinModal, { profileJSON: state.profileJSON, selectedBeverage: state.selectedBeverage, onClose: () => dispatch({ type: 'SET_CHECKIN_OPEN', value: false }), onUpdateResult: (result) => dispatch({ type: 'SET_ENGINE_RESULT', value: result }) }))));
+}
+// ─── Mount ────────────────────────────────────────────────────────────────
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(React.createElement(WellNesOnboarding, null));
+
+</script>
+</body>
+</html>
