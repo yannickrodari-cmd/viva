@@ -1,0 +1,1616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Viva Brew — Dispensing Machine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    /* global tailwind */
+    tailwind.config = {
+      theme: { extend: {
+        colors: {
+          cream: '#FAFAF8',
+          terracotta: { 50:'#FDF4F0',100:'#FAE5DC',200:'#F4C9B5',300:'#ECA98C',400:'#E08462',500:'#D4603A',600:'#B84E2E',700:'#943D24' },
+          sage:       { 50:'#F2F5F0',100:'#E2EAD9',200:'#C3D5B2',300:'#9FBD87',400:'#7BA45D',500:'#5E8A3F',600:'#4A6E31',700:'#375224' },
+          oat:'#F5F0E8', sand:'#E8E0D0',
+        },
+        fontFamily: { serif:['"DM Serif Display"','Georgia','serif'], sans:['"DM Sans"','system-ui','sans-serif'] },
+        borderRadius: { '2xl':'16px','3xl':'24px' },
+      } }
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone@7.24.4/babel.min.js"></script>
+  <script>window.react = window.React;</script>
+  <script src="https://unpkg.com/lucide-react@0.378.0/dist/umd/lucide-react.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+  <script>
+    window.addEventListener('error', function(e) {
+      if (e.target && e.target.tagName === 'SCRIPT') {
+        const root = document.getElementById('root');
+        if (root) root.innerHTML = '<div style="padding:40px 24px;text-align:center;font-family:sans-serif;color:#78716C"><div style="font-size:40px;margin-bottom:16px">&#9749;</div><h2 style="font-family:Georgia,serif;font-size:24px;color:#1c1917;margin-bottom:8px">Could not load Viva Brew</h2><p style="font-size:14px">A required script failed to load. Check your connection.</p></div>';
+      }
+    }, true);
+  </script>
+  <style>
+    /* ────────────────────────────────────────────────────────────────────────
+       Target device: 12" portrait touchscreen kiosk (800 × 1280, 4:3-ish 10:16).
+       The whole UI is built as a column; on the kiosk we let it fill the panel
+       and scale up touch targets / type so it reads comfortably at arm's length.
+       ──────────────────────────────────────────────────────────────────────── */
+    :root { --kiosk-w: 800px; }
+    * { box-sizing: border-box; }
+    html, body { height:100%; }
+    body { margin:0; background:#E8E0D0; font-family:'DM Sans',system-ui,sans-serif; min-height:100vh; min-height:100dvh; display:flex; align-items:stretch; justify-content:center; overflow:hidden; }
+    #root {
+      width:100%; max-width:var(--kiosk-w); height:100vh; height:100dvh;
+      background:#FAFAF8; position:relative; overflow:hidden;
+      display:flex; flex-direction:column;
+      font-size:17px;            /* base bump for legibility on a large panel */
+    }
+    @media (min-width:800px){ #root{ box-shadow:0 0 80px rgba(0,0,0,0.18);} }
+
+    /* Larger default control sizing on kiosk-width screens (touch ergonomics). */
+    @media (min-width:700px){
+      #root { font-size:18px; }
+      /* primary action buttons feel bigger */
+      .kiosk-tap { min-height:64px; }
+    }
+
+    .screen-enter { animation: slideUp 0.3s ease-out forwards; }
+    @keyframes slideUp { from{opacity:0;transform:translateY(24px)} to{opacity:1;transform:translateY(0)} }
+    .animate-fadeIn { animation: fadeIn 0.2s ease-out forwards; }
+    @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+    @keyframes spin { to { transform: rotate(360deg) } }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+    @keyframes pinShake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+    ::-webkit-scrollbar { width:8px } ::-webkit-scrollbar-thumb { background:#E8E0D0; border-radius:4px }
+
+    /* Hide the OS cursor for a true kiosk feel (comment out for desktop testing). */
+    /* #root, #root * { cursor: none !important; } */
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    const { useState, useReducer, useRef, useEffect, useCallback } = React;
+    const L = LucideReact;
+    function Icon({ name, ...props }) { const C = L[name]; return C ? <C {...props} /> : null; }
+
+    /* ═══════════════════════════════════════════════════════════════════════════
+       PREMIX CATALOGUE  (mirror of recipes.py CATALOGUE)
+       ═══════════════════════════════════════════════════════════════════════════ */
+    const CATALOGUE = {
+      FOCUS:   { description:'Cognitive performance',            claim:'Niacin and Pantothenic Acid',
+                 min_dose_ml:0.5, max_dose_ml:5.0, step_ml:0.5, ingredients:[
+                   { conc:0.80, unit:'g/L',  nutrient:'vitamin_b3' },
+                   { conc:0.30, unit:'g/L',  nutrient:'vitamin_b5' } ] },
+      IMMUNE:  { description:'Against colds & stay at your best', claim:'B12 and Zinc',
+                 min_dose_ml:0.5, max_dose_ml:5.0, step_ml:0.5, ingredients:[
+                   { conc:0.15, unit:'mg/L', nutrient:'vitamin_b12' },
+                   { conc:0.30, unit:'g/L',  nutrient:'zinc' } ] },
+      BALANCE: { description:'Gut health & inner balance',       claim:'Fibres and Calcium',
+                 min_dose_ml:5.0, max_dose_ml:30.0, step_ml:5.0, ingredients:[
+                   { conc:210.0, unit:'g/L', nutrient:'fiber' },
+                   { conc:8.0,   unit:'g/L', nutrient:'calcium' } ] },
+      ENERGY:  { description:'Alertness and energy metabolism',  claim:'Caffeine Boost and Vitamin B6',
+                 min_dose_ml:0.5, max_dose_ml:5.0, step_ml:0.5, ingredients:[
+                   { conc:6.0,  unit:'g/L',  nutrient:'caffeine' },
+                   { conc:70.0, unit:'mg/L', nutrient:'vitamin_b6' } ] },
+      RELAX:   { description:'Indulgence and stress relief',     claim:'Magnesium and Cocoa Extract',
+                 min_dose_ml:0.5, max_dose_ml:5.0, step_ml:0.5, ingredients:[
+                   { conc:11.0, unit:'g/L',  nutrient:'magnesium' },
+                   { conc:10.0, unit:'g/L',  nutrient:'cocoa_extract' } ] },
+    };
+    const PREMIX_COLORS = { FOCUS:'#3B82F6', IMMUNE:'#22C55E', BALANCE:'#F59E0B', ENERGY:'#F97316', RELAX:'#8B5CF6' };
+    const PREMIX_ICONS  = { FOCUS:'Brain', IMMUNE:'Shield', BALANCE:'Scale', ENERGY:'Zap', RELAX:'Wind' };
+    const PREMIXES = Object.keys(CATALOGUE);
+
+    /* ═══════════════════════════════════════════════════════════════════════════
+       NUTRITIONAL ENGINE  (faithful JS port of nutritional_engine_filtered.py)
+       ═══════════════════════════════════════════════════════════════════════════ */
+    const SCORE_THRESHOLD = 2.5, SCORE_FULL_DOSE = 15.0;
+    const CAP_ML = { S:10.0, M:20.0, L:30.0 };
+    const SEASON_TEMP = { winter:3.0, spring:14.0, summer:25.0, autumn:10.0 };
+
+    function detectContext(now) {
+      now = now || new Date();
+      const m = now.getMonth() + 1, h = now.getHours(), wd = now.getDay(); // getDay: 0=Sun
+      let season = 'autumn';
+      if ([12,1,2].includes(m)) season = 'winter';
+      else if ([3,4,5].includes(m)) season = 'spring';
+      else if ([6,7,8].includes(m)) season = 'summer';
+      const day_type = (wd === 0 || wd === 6) ? 'weekend' : 'weekday';
+      let moment = 'evening';
+      if (h >= 4 && h < 12) moment = 'morning';
+      else if (h >= 12 && h < 18) moment = 'afternoon';
+      return { now, moment, day_type, season, is_winter: season==='winter', is_summer: season==='summer', out_temp: SEASON_TEMP[season] };
+    }
+
+    function scoreToDoses(score, premix) {
+      const c = CATALOGUE[premix], step = c.step_ml;
+      const minD = Math.ceil(c.min_dose_ml / step), maxD = Math.floor(c.max_dose_ml / step);
+      if (score < SCORE_THRESHOLD) return 0;
+      const t = Math.min((score - SCORE_THRESHOLD) / (SCORE_FULL_DOSE - SCORE_THRESHOLD), 1.0);
+      return minD + Math.round(t * (maxD - minD));
+    }
+
+    function computeRecommendation(data, ctx) {
+      ctx = ctx || detectContext();
+      const { moment, day_type, is_winter, is_summer, out_temp } = ctx;
+      const user = data.user||{}, goals = data.user_goals||{}, dietary = data.user_dietary||{};
+      const activity = data.user_activity||{}, integrations = data.user_integrations||{};
+      const benefits_raw = data.user_benefits||[], checkin = data.daily_checkin||{};
+      const wearable = integrations.wearable_connected ? (data.wearable_data||{}) : {};
+      const lifestyle = activity.lifestyle||{}, work_day = activity.week_day_activity||{};
+
+      const active_tags = new Set([moment, 'all']);
+      if (day_type === 'weekend') active_tags.add('weekends');
+      const active_ben = {};
+      benefits_raw.forEach(b => {
+        let moments = b.moment || ['all']; if (typeof moments === 'string') moments = [moments];
+        if (moments.some(x => active_tags.has(x))) ['energy_boost','mental_focus','good_mood','relaxation'].forEach(k => { if (b[k]) active_ben[k]=true; });
+      });
+
+      const sleep_h = wearable.sleep_duration ?? 7.0, steps = wearable.steps ?? 7000, stress_lvl = wearable.stress_lvl ?? 5;
+      const age = user.age ?? 30, _leisure = moment==='evening' || day_type==='weekend';
+
+      const sc = {}, blocked = {}, mult = {}; PREMIXES.forEach(p => { sc[p]=0; blocked[p]=[]; mult[p]=[]; });
+      const add = (p,d) => { sc[p]+=d; };
+      const nullify = (p) => { blocked[p].push(true); };
+
+      // FOCUS
+      if (goals.mental_goal) add('FOCUS',3.0);
+      if (goals.stress_goal) add('FOCUS',1.0);
+      if (checkin.fatigued && (moment==='morning'||moment==='afternoon')) add('FOCUS',2.0);
+      if (checkin.stressed) add('FOCUS',1.0);
+      if (active_ben.mental_focus) add('FOCUS',3.0);
+      if (sleep_h<6) add('FOCUS',2.0); else if (sleep_h<7) add('FOCUS',1.0);
+      if (moment==='morning') add('FOCUS',1.0);
+      if (moment==='afternoon') add('FOCUS',2.0);
+      if (moment==='evening') add('FOCUS',-4.0);
+      if (_leisure && lifestyle.creative_activity) add('FOCUS',2.0);
+      if (_leisure && lifestyle.reading) add('FOCUS',1.5);
+      if (age>=25 && age<=50) add('FOCUS',0.5);
+      if (work_day.studying) add('FOCUS',3.0);
+      if (work_day.meetings) add('FOCUS',2.5);
+      if (work_day.office_work) add('FOCUS',2.0);
+      if (work_day.remote_work) add('FOCUS',2.0);
+      if (dietary.pregnant) nullify('FOCUS');
+
+      // IMMUNE
+      if (checkin.not_well) add('IMMUNE',5.0);
+      if (checkin.stressed) add('IMMUNE',2.0);
+      if (sleep_h<6) add('IMMUNE',2.0); else if (sleep_h<7) add('IMMUNE',1.0);
+      if (stress_lvl>7) add('IMMUNE',1.0);
+      if (steps<3000) add('IMMUNE',0.5);
+      if (is_winter) add('IMMUNE',3.0);
+      if (out_temp<5) add('IMMUNE',2.0); else if (out_temp<10) add('IMMUNE',1.0);
+      if (age>55) add('IMMUNE',1.5); else if (age>45) add('IMMUNE',0.5);
+      if (age<18) add('IMMUNE',1.0);
+      if (work_day.outside_work) add('IMMUNE',1.0);
+      if (work_day.physical_work) add('IMMUNE',0.5);
+
+      // BALANCE
+      if (goals.weight_goal) add('BALANCE',3.0);
+      if (goals.stress_goal) add('BALANCE',1.0);
+      if (checkin.stressed) add('BALANCE',1.5);
+      if (checkin.not_well) add('BALANCE',1.0);
+      if (active_ben.good_mood) add('BALANCE',2.0);
+      if (_leisure && lifestyle.reading) add('BALANCE',1.0);
+      if (_leisure && lifestyle.creative_activity) add('BALANCE',2.0);
+      if (_leisure && lifestyle.self_care) add('BALANCE',1.0);
+      if (_leisure && lifestyle.indulgence) add('BALANCE',2.0);
+      if (_leisure && lifestyle.housework) add('BALANCE',1.0);
+      if (_leisure && lifestyle.casual_walk) add('BALANCE',1.0);
+      if (_leisure && lifestyle.gardening) add('BALANCE',1.0);
+      if (age>50) add('BALANCE',1.5);
+      if (work_day.office_work) add('BALANCE',1.5);
+      if (work_day.remote_work) add('BALANCE',1.0);
+      if (work_day.home_care) add('BALANCE',1.5);
+      if (steps<5000) add('BALANCE',1.0);
+
+      // ENERGY
+      if (goals.sport_goal) add('ENERGY',3.0);
+      if (checkin.fatigued && (moment==='morning'||moment==='afternoon')) { if (checkin.stressed) add('ENERGY',1.0); else add('ENERGY',4.0); }
+      if (checkin.not_well) add('ENERGY',-3.0);
+      if (active_ben.energy_boost) add('ENERGY',4.0);
+      if (active_ben.mental_focus) add('ENERGY',1.0);
+      if (sleep_h<6) add('ENERGY',3.0); else if (sleep_h<7) add('ENERGY',1.5);
+      if (steps>10000) add('ENERGY',1.0);
+      if (moment==='morning') add('ENERGY',3.0);
+      if (moment==='afternoon') add('ENERGY',1.0);
+      if (_leisure && lifestyle.athlete) add('ENERGY',2.0);
+      if (_leisure && lifestyle.endurance_sport) add('ENERGY',2.0);
+      if (_leisure && lifestyle.strength_sport) add('ENERGY',2.0);
+      if (_leisure && lifestyle.active) add('ENERGY',1.0);
+      if (_leisure && lifestyle.hiking) add('ENERGY',1.0);
+      if (_leisure && lifestyle.housework) add('ENERGY',0.5);
+      if (_leisure && lifestyle.gardening) add('ENERGY',0.5);
+      if (_leisure && lifestyle.casual_walk) add('ENERGY',0.5);
+      if (work_day.physical_work) add('ENERGY',2.0);
+      if (work_day.outside_work) add('ENERGY',1.5);
+      if (work_day.studying) add('ENERGY',2.0);
+      if (work_day.home_care) add('ENERGY',1.0);
+      if (dietary.caffeine_sensitivity) nullify('ENERGY');
+      if (dietary.pregnant) nullify('ENERGY');
+      if (moment==='evening') nullify('ENERGY');
+
+      // RELAX
+      if (goals.stress_goal) add('RELAX',3.5);
+      if (checkin.stressed) add('RELAX',4.0);
+      if (goals.sleep_goal) add('RELAX',2.5);
+      if (goals.mental_goal) add('RELAX',1.0);
+      if (checkin.fatigued) add('RELAX',1.0);
+      if (checkin.not_well) add('RELAX',1.0);
+      if (active_ben.relaxation) add('RELAX',4.0);
+      if (active_ben.good_mood) add('RELAX',2.0);
+      if (stress_lvl>7) add('RELAX',2.0);
+      if (moment==='evening' && sleep_h<6) add('RELAX',2.0); else if (moment==='evening' && sleep_h<7) add('RELAX',1.0);
+      if (moment==='evening') add('RELAX',3.0);
+      if (day_type==='weekend') add('RELAX',1.0);
+      if (is_winter) add('RELAX',0.5);
+      if (_leisure && lifestyle.self_care) add('RELAX',2.0);
+      if (_leisure && lifestyle.indulgence) add('RELAX',2.0);
+      if (_leisure && lifestyle.reading) add('RELAX',1.0);
+      if (_leisure && lifestyle.creative_activity) add('RELAX',1.0);
+      if (moment==='evening' && work_day.meetings) add('RELAX',2.0);
+      if (moment==='evening' && work_day.office_work) add('RELAX',1.0);
+      if (moment==='evening' && work_day.outside_work) add('RELAX',1.0);
+      if (age>45) add('RELAX',1.0);
+      if (dietary.pregnant) nullify('RELAX');
+
+      // Cross-premix competition
+      const gap = sc.RELAX - sc.ENERGY;
+      if (gap > 3.0) add('ENERGY', -Math.min((gap-3.0)*0.5, 5.0));
+      if (gap < -5.0) add('RELAX', -Math.min((-gap-5.0)*0.3, 3.0));
+
+      const result = {};
+      PREMIXES.forEach(premix => {
+        let score = sc[premix];
+        mult[premix].forEach(f => score *= f);
+        if (blocked[premix].length) score = 0.0;
+        score = Math.max(score, 0.0);
+        const doses = scoreToDoses(score, premix);
+        result[premix] = { doses, score: Math.round(score*10)/10, ml: doses * CATALOGUE[premix].step_ml,
+                           blocked_by: blocked[premix].length ? ['blocked'] : [],
+                           claim: CATALOGUE[premix].claim, description: CATALOGUE[premix].description };
+      });
+      return result;
+    }
+
+    // Coffee-size filter (mirror apply_coffee_filter). size: 'XS'|'S'|'M'|'L'
+    function applyCoffeeFilter(result, size) {
+      if (!size) return result;
+      size = size.toUpperCase();
+      const out = JSON.parse(JSON.stringify(result));
+      if (size === 'XS') { Object.values(out).forEach(i => { i.doses=0; i.ml=0; i.blocked_by=['XS cup — no room for premixes']; }); return out; }
+      if (size === 'S' && out.BALANCE) { out.BALANCE.doses=0; out.BALANCE.ml=0; out.BALANCE.blocked_by=['S cup — BALANCE excluded (min 5 mL)']; }
+      const cap = CAP_ML[size];
+      if (cap != null) applyVolumeCap(out, cap, size);
+      return out;
+    }
+    function applyVolumeCap(out, cap, size) {
+      while (true) {
+        const active = Object.entries(out).filter(([,v]) => !v.blocked_by.length && v.doses > 0);
+        if (!active.length) break;
+        const total = active.reduce((s,[,v]) => s+v.ml, 0);
+        if (total <= cap) break;
+        const scale = cap / total;
+        const belowMin = active.filter(([k,v]) => Math.floor(v.doses*scale) < Math.ceil(CATALOGUE[k].min_dose_ml/CATALOGUE[k].step_ml)).map(([k])=>k);
+        if (belowMin.length) { belowMin.forEach(k => { out[k].doses=0; out[k].ml=0; out[k].blocked_by=[size+'-cap: below minimum after scaling']; }); }
+        else { active.forEach(([k,v]) => { const nd=Math.floor(v.doses*scale); out[k].doses=nd; out[k].ml=nd*CATALOGUE[k].step_ml; }); break; }
+      }
+    }
+
+    /* ─── normalize (mirror server.normalize) ───────────────────────────────── */
+    const GOAL_MAP = { 'sleep:quality':'sleep_goal', 'stress_management':'stress_goal', 'mental_performance':'mental_goal', 'sport_performance':'sport_goal', 'weight_management':'weight_goal' };
+    const MOMENT_MAP = { morning:'morning', afternoon:'afternoon', evening:'evening', weekend:'weekends' };
+    const DIET_MAP = { halal:'halal', kosher:'kosher', vegan:'vegan', 'low carb':'low_carb' };
+    const SENS_MAP = { lactose:'lactose', nuts:'nuts', soy:'soy' };
+    const HEALTH_MAP = { pregnant:'pregnant', lactating:'lactating', diabetes:'diabetes', 'caffeine sensitivity':'caffeine_sensitivity' };
+    const WEEKDAY_KW = [['office','office_work'],['desk','office_work'],['commut','office_work'],['remote','remote_work'],['work from home','remote_work'],['wfh','remote_work'],['physical','physical_work'],['manual','physical_work'],['meeting','meetings'],['outside','outside_work'],['outdoor','outside_work'],['field','outside_work'],['study','studying'],['student','studying'],['home care','home_care'],['childcare','home_care']];
+    const LIFESTYLE_KW = [['gym','athlete'],['sport','athlete'],['athlete','athlete'],['running','endurance_sport'],['cycling','endurance_sport'],['swimming','endurance_sport'],['endurance','endurance_sport'],['marathon','endurance_sport'],['weight','strength_sport'],['strength','strength_sport'],['lifting','strength_sport'],['yoga','self_care'],['meditation','self_care'],['read','reading'],['book','reading'],['creative','creative_activity'],['art','creative_activity'],['music','creative_activity'],['garden','gardening'],['hik','hiking'],['walk','casual_walk'],['active','active'],['indulg','indulgence'],['home','housework']];
+    function kwFlags(text, list) { const t=(text||'').toLowerCase(); const o={}; list.forEach(([kw,flag])=>{ if (t.includes(kw)) o[flag]=true; }); return o; }
+
+    function normalize(ob) {
+      const goals_raw = ob.goals||[], benefits_raw = ob.benefits||{}, dietary_raw = ob.dietary||{};
+      const bio = ob.biometrics||{}, activity_raw = ob.activity||{}, user_raw = ob.user||{};
+      const user_goals = {}; Object.values(GOAL_MAP).forEach(v => user_goals[v]=false);
+      Object.entries(GOAL_MAP).forEach(([k,v]) => { if (goals_raw.includes(k)) user_goals[v]=true; });
+      const user_benefits = []; let i=1;
+      Object.entries(MOMENT_MAP).forEach(([mk, em]) => {
+        const needs = benefits_raw[mk] || [];
+        if (needs.length) user_benefits.push({ benefit_id:i, moment:[em],
+          energy_boost: needs.includes('active_energetic'), mental_focus: needs.includes('mental_focus'),
+          good_mood: needs.includes('mood_vibes'), relaxation: needs.includes('relaxation') });
+        i++;
+      });
+      const all_diet = new Set([...(dietary_raw.diets||[]), ...(dietary_raw.sensitivities||[]), ...(dietary_raw.health||[])].map(x => x.toLowerCase()));
+      const user_dietary = {};
+      [DIET_MAP, SENS_MAP, HEALTH_MAP].forEach(map => Object.entries(map).forEach(([k,v]) => { user_dietary[v] = all_diet.has(k); }));
+      return {
+        user: { name:user_raw.name||'', email:user_raw.email||'', age:bio.age, gender:bio.gender },
+        user_goals,
+        user_activity: { week_day_activity: kwFlags(activity_raw.weekday||'', WEEKDAY_KW), lifestyle: kwFlags(activity_raw.lifestyle||'', LIFESTYLE_KW) },
+        user_dietary,
+        user_integrations: { wearable_connected: !!user_raw.wearable_connected },
+        user_benefits, daily_checkin:{}, wearable_data:{},
+      };
+    }
+
+    /* ─── nutrients (mirror recipes.calculate_nutrients + server enrichment) ──── */
+    const NRV = { // reference_value + unit from eu_nrv_values.json
+      vitamin_b3:{v:16,u:'mg'}, vitamin_b5:{v:6,u:'mg'}, vitamin_b6:{v:1.3,u:'mg'}, vitamin_b12:{v:2.4,u:'µg'},
+      zinc:{v:11,u:'mg'}, calcium:{v:800,u:'mg'}, magnesium:{v:375,u:'mg'},
+    };
+    const ANNEX_XIII = new Set(['vitamin_b3','vitamin_b5','vitamin_b6','vitamin_b12','zinc','calcium','magnesium']);
+    const DISPLAY_NAMES = {
+      vitamin_b3:'Vitamin B3 (Niacin)', vitamin_b5:'Vitamin B5 (Pantothenic Acid)', vitamin_b6:'Vitamin B6',
+      vitamin_b12:'Vitamin B12', zinc:'Zinc', calcium:'Calcium', magnesium:'Magnesium',
+      fiber:'Dietary Fibre', caffeine:'Caffeine', cocoa_extract:'Cocoa Extract (Theobromine & Flavonoids)',
+    };
+    function fmtMg(mg) {
+      if (mg>=1000) return (mg/1000).toFixed(1)+' g';
+      if (mg>=100) return mg.toFixed(0)+' mg';
+      if (mg>=10) return mg.toFixed(1)+' mg';
+      if (mg>=1) return mg.toFixed(2)+' mg';
+      if (mg>=0.1) return (mg*1000).toFixed(0)+' µg';
+      return (mg*1000).toFixed(2)+' µg';
+    }
+    function nrvPercent(id, mg) {
+      if (!ANNEX_XIII.has(id)) return null;
+      const e = NRV[id]; if (!e) return null;
+      let amt = mg; if (e.u.includes('µg')) amt = mg*1000; else if (e.u==='g') amt = mg/1000;
+      return Math.round(amt / e.v * 100);
+    }
+    function computeNutrients(recipe) {
+      const acc = {}; // id -> mg
+      Object.entries(recipe).forEach(([premix, info]) => {
+        if (!info || info.doses===0 || (info.blocked_by||[]).length) return;
+        const c = CATALOGUE[premix]; const dose_ml = info.doses * c.step_ml;
+        c.ingredients.forEach(ing => {
+          let mg; if (ing.unit==='g/L') mg = ing.conc*dose_ml; else if (ing.unit==='mg/L') mg = ing.conc*dose_ml/1000; else return;
+          acc[ing.nutrient] = (acc[ing.nutrient]||0) + mg;
+        });
+      });
+      const out = {};
+      Object.entries(acc).forEach(([id, mg]) => {
+        out[id] = { value: fmtMg(mg), amount_mg: mg, display_name: DISPLAY_NAMES[id] || id, nrv_percent: nrvPercent(id, mg) };
+      });
+      return out;
+    }
+
+    /* full pipeline: raw v3 onboarding profile → { recommendation, nutrients, ctx } */
+    function runEngine(profileJSON, size, feelingCheckin) {
+      const ctx = detectContext();
+      const data = normalize(profileJSON);
+      // Merge daily check-in override from "How do you feel today"
+      if (feelingCheckin) data.daily_checkin = { ...data.daily_checkin, ...feelingCheckin };
+      let recommendation = computeRecommendation(data, ctx);
+      if (size) recommendation = applyCoffeeFilter(recommendation, size);
+      // Enforce ENERGY ↔ RELAX mutual exclusion — keep the dominant one
+      const eScore = recommendation.ENERGY?.score || 0;
+      const rScore = recommendation.RELAX?.score || 0;
+      if (eScore > 0 && rScore > 0) {
+        if (eScore >= rScore) {
+          recommendation.RELAX = { ...recommendation.RELAX, doses:0, ml:0, blocked_by:['ENERGY dominant'] };
+        } else {
+          recommendation.ENERGY = { ...recommendation.ENERGY, doses:0, ml:0, blocked_by:['RELAX dominant'] };
+        }
+      }
+      const nutrients = computeNutrients(recommendation);
+      return { recommendation, nutrients, ctx };
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════════
+       BOXER 9QX  — Web Serial driver (CRC-framed, mirror of server.BoxerSerial)
+       Multi-pump board: @<pump> selects, d <ul> doses, k <K> sets EEPROM.
+       ═══════════════════════════════════════════════════════════════════════════ */
+    const PUMP_MAP   = { FOCUS:0, IMMUNE:1, RELAX:2, ENERGY:3, BALANCE:4 };
+    const PUMP_INV   = { 0:'FOCUS', 1:'IMMUNE', 2:'RELAX', 3:'ENERGY', 4:'BALANCE' };
+    const PUMP_ORDER = ['FOCUS','IMMUNE','BALANCE','ENERGY','RELAX'];
+    const K_DEFAULT  = { FOCUS:183.84, IMMUNE:180.0, RELAX:171.88, ENERGY:172.90, BALANCE:351.62 };
+    const K_MAX      = { FOCUS:500, IMMUNE:500, RELAX:2000, ENERGY:500, BALANCE:500 };
+
+    function crc16(s) {
+      let crc = 0xFFFF;
+      for (let i=0;i<s.length;i++) { crc ^= s.charCodeAt(i) << 8;
+        for (let b=0;b<8;b++) crc = (crc & 0x8000) ? ((crc<<1) ^ 0x1021) & 0xFFFF : (crc<<1) & 0xFFFF; }
+      return crc.toString(16).toUpperCase().padStart(4,'0');
+    }
+    const frame = (cmd) => `#${cmd} ${crc16(cmd)}\n`;
+
+    class Boxer {
+      constructor() { this.port=null; this.writer=null; this.reader=null; this.buf=''; this.lines=[]; this.waiters=[]; this.done=new Set(); this.connected=false; }
+      get supported() { return 'serial' in navigator; }
+      async connect() {
+        this.port = await navigator.serial.requestPort();
+        await this.port.open({ baudRate: 115200 });
+        this.writer = this.port.writable.getWriter();
+        this.connected = true;
+        this._readLoop();
+        await this._sleep(600);   // let Teensy boot banner pass
+        this._flush();
+      }
+      async disconnect() {
+        this.connected = false;
+        try { if (this.reader) { await this.reader.cancel(); } } catch(_){}
+        try { if (this.writer) { this.writer.releaseLock(); this.writer=null; } } catch(_){}
+        try { if (this.port) { await this.port.close(); this.port=null; } } catch(_){}
+      }
+      _sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+      _flush(){ this.lines=[]; this.buf=''; }
+      async _readLoop() {
+        const dec = new TextDecoderStream();
+        this.port.readable.pipeTo(dec.writable).catch(()=>{});
+        this.reader = dec.readable.getReader();
+        try {
+          while (this.connected) {
+            const { value, done } = await this.reader.read(); if (done) break;
+            this.buf += value;
+            let idx;
+            while ((idx = this.buf.indexOf('\n')) >= 0) {
+              const line = this.buf.slice(0, idx).trim(); this.buf = this.buf.slice(idx+1);
+              if (!line) continue;
+              this._onLine(line);
+            }
+          }
+        } catch(_){}
+      }
+      _onLine(line) {
+        const m = line.match(/\[OK\] dose_complete p=(\d+)/);
+        if (m) this.done.add(parseInt(m[1]));
+        // resolve waiters
+        this.waiters = this.waiters.filter(w => { if (line.includes(w.token)) { w.resolve(line); return false; } if (line.includes('[ERR]') && !line.includes('busy')) { w.reject(new Error(line)); return false; } return true; });
+        if (this.onLine) this.onLine(line);
+      }
+      async _send(cmd) { await this.writer.write(new TextEncoder().encode(frame(cmd))); }
+      _waitFor(token, timeout=6000) {
+        return new Promise((resolve,reject)=>{ const w={token,resolve,reject}; this.waiters.push(w);
+          setTimeout(()=>{ this.waiters=this.waiters.filter(x=>x!==w); reject(new Error('timeout waiting for '+token)); }, timeout); });
+      }
+      async sendWait(cmd, token, timeout=6000) { const p=this._waitFor(token,timeout); await this._send(cmd); return p; }
+      async selectPump(pump){ await this.sendWait('@'+pump, '[OK] active_pump'); }
+      async startDose(pump, ul){ await this.selectPump(pump); await this.sendWait('d '+ul, '[OK] dose_start'); }
+      async waitDone(pump, timeout=120000){ const t0=Date.now(); while(!this.done.has(pump) && Date.now()-t0<timeout) await this._sleep(60); if(!this.done.has(pump)) throw new Error('dose_complete p='+pump+' timeout'); }
+      async doseSync(pump, ul, timeout=120000){ await this.startDose(pump, ul); await this.waitDone(pump, timeout); }
+      async getK(pump){
+        await this.selectPump(pump); this._flush(); let k=null;
+        const grab=(line)=>{ const m=line.match(/\[RESULT\] K\s*:\s*([\d.]+)/); if(m) k=parseFloat(m[1]); };
+        this.onLine = grab; await this._send('s');
+        const t0=Date.now(); while(Date.now()-t0<6000){ await this._sleep(50); if(k!=null) break; }
+        this.onLine=null; if(k==null) throw new Error('Could not read K for pump '+pump); return k;
+      }
+      async setK(pump, k){ await this.selectPump(pump); await this.sendWait('k '+k.toFixed(2), '[OK] K='); }
+      async sleepMachine(){ this._flush(); try { await this.sendWait('V', '[OK] veille_complete', 30000); } catch(_){} }
+    }
+    const boxer = new Boxer();
+
+    /* ═══════════════════════════════════════════════════════════════════════════
+       DEMO PROFILES (already created on the phone — loaded onto the machine)
+       ═══════════════════════════════════════════════════════════════════════════ */
+    const DEMO_PROFILES = [
+      { id:'sarah', emoji:'👩‍💼', color:'#D4603A', name:'Sarah Chen', age:32, occupation:'Product Manager',
+        tagline:'Staying sharp through back-to-back meetings', goalLabels:['Mental Performance','Stress Management'],
+        json:{ meta:{version:'3.0.0'}, goals:['mental_performance','stress_management'],
+          coffee_preferences:{morning:'short espresso, hot, black'}, benefits:{morning:['mental_focus','active_energetic'],afternoon:['mental_focus']},
+          dietary:{diets:[],sensitivities:[],health:[]}, other:null, biometrics:{age:32,gender:'female',height_cm:165,weight_kg:62},
+          activity:{weekday:'office work, meetings, remote work', lifestyle:'active, reading, creative activity'},
+          user:{name:'Sarah',email:'sarah@vivabrew.demo',calendar_access:false,wearable_connected:false} } },
+      { id:'marcus', emoji:'🏃', color:'#5E8A3F', name:'Marcus Hoffmann', age:28, occupation:'Endurance Athlete',
+        tagline:'Fuelling performance from training to recovery', goalLabels:['Sport Performance','Sleep Quality'],
+        json:{ meta:{version:'3.0.0'}, goals:['sport_performance','sleep:quality'],
+          coffee_preferences:{morning:'long coffee, hot, black, before training'}, benefits:{morning:['active_energetic','mental_focus'],evening:['relaxation']},
+          dietary:{diets:['low carb'],sensitivities:[],health:[]}, other:null, biometrics:{age:28,gender:'male',height_cm:182,weight_kg:78},
+          activity:{weekday:'physical work, outside work', lifestyle:'endurance sport, athlete, strength sport'},
+          user:{name:'Marcus',email:'marcus@vivabrew.demo',calendar_access:false,wearable_connected:false} } },
+      { id:'luna', emoji:'🎨', color:'#3B82F6', name:'Luna Martínez', age:23, occupation:'Design Student',
+        tagline:'Late-night creative sprints and early deadlines', goalLabels:['Mental Performance','Sleep Quality'],
+        json:{ meta:{version:'3.0.0'}, goals:['mental_performance','sleep:quality'],
+          coffee_preferences:{morning:'flat white, oat milk, hot'}, benefits:{morning:['mental_focus'],afternoon:['mental_focus','active_energetic'],evening:['relaxation']},
+          dietary:{diets:['vegan'],sensitivities:[],health:[]}, other:null, biometrics:{age:23,gender:'female',height_cm:162,weight_kg:55},
+          activity:{weekday:'studying, remote work', lifestyle:'reading, creative activity, casual walk'},
+          user:{name:'Luna',email:'luna@vivabrew.demo',calendar_access:false,wearable_connected:false} } },
+      { id:'carlos', emoji:'💼', color:'#F59E0B', name:'Carlos Ferreira', age:45, occupation:'Sales Director',
+        tagline:'Balanced energy for high-pressure client days', goalLabels:['Stress Management','Weight Management'],
+        json:{ meta:{version:'3.0.0'}, goals:['stress_management','weight_management'],
+          coffee_preferences:{morning:'milk coffee, hot, sweet','after lunch':'short espresso'}, benefits:{morning:['mood_vibes','active_energetic'],afternoon:['mental_focus'],evening:['relaxation']},
+          dietary:{diets:[],sensitivities:[],health:[]}, other:null, biometrics:{age:45,gender:'male',height_cm:178,weight_kg:92},
+          activity:{weekday:'meetings, office work', lifestyle:'casual walk, self-care, indulgence'},
+          user:{name:'Carlos',email:'carlos@vivabrew.demo',calendar_access:false,wearable_connected:false} } },
+      { id:'nadia', emoji:'🌿', color:'#8B5CF6', name:'Nadia Okonkwo', age:38, occupation:'Nurse & Active Mom',
+        tagline:'Rest, recover, and stay strong for everyone', goalLabels:['Sleep Quality','Stress Management'],
+        json:{ meta:{version:'3.0.0'}, goals:['sleep:quality','stress_management'],
+          coffee_preferences:{morning:'caffè latte, oat milk, hot'}, benefits:{morning:['active_energetic'],afternoon:['mental_focus'],evening:['relaxation']},
+          dietary:{diets:[],sensitivities:['lactose'],health:[]}, other:null, biometrics:{age:38,gender:'female',height_cm:170,weight_kg:67},
+          activity:{weekday:'physical work, outside work, home care', lifestyle:'hiking, active, self-care'},
+          user:{name:'Nadia',email:'nadia@vivabrew.demo',calendar_access:false,wearable_connected:false} } },
+    ];
+
+    const SIZE_META = {
+      XS:{ color:'#94A3B8', premixCap:'no premix',   capNote:'XS cup — too small for any premix' },
+      S: { color:'#F59E0B', premixCap:'max 10 mL',   capNote:'BALANCE excluded (min 5 mL)' },
+      M: { color:'#22C55E', premixCap:'max 20 mL',   capNote:'All 5 premixes available' },
+      L: { color:'#3B82F6', premixCap:'max 30 mL',   capNote:'Full dose, all premixes' },
+    };
+    const SIZE_CAPS = { XS:0, S:10, M:20, L:30 };
+    const PREMIX_LIMITS = {};
+    PREMIXES.forEach(p => PREMIX_LIMITS[p] = { min:CATALOGUE[p].min_dose_ml, max:CATALOGUE[p].max_dose_ml, step:CATALOGUE[p].step_ml });
+
+    function avatarFor(name) { return (name||'?').trim()[0]?.toUpperCase() || '?'; }
+
+    /* ═══════════════════════════════════════════════════════════════════════════
+       QR PROFILE TRANSPORT  — decode a profile scanned from the phone (viva_UI.html)
+       ═══════════════════════════════════════════════════════════════════════════ */
+    const QR_PREFIX = 'VIVA1:';
+    // URL the phone should open to create a profile. Same folder as this kiosk page.
+    const PROFILE_APP_URL = new URL('viva_UI.html', location.href).href;
+
+    function b64decodeUtf8(b64) {
+      return decodeURIComponent(escape(atob(b64)));
+    }
+
+    // Parse a scanned QR string into an onboarding profile object (or null).
+    function parseProfileQR(text) {
+      if (!text) return null;
+      let raw = text.trim();
+      try {
+        if (raw.startsWith(QR_PREFIX)) raw = b64decodeUtf8(raw.slice(QR_PREFIX.length));
+        const j = JSON.parse(raw);
+        if (!j || (!j.goals && !j.user)) return null;
+        return { ...j, name: (j.user && j.user.name) || 'You' };
+      } catch (_) { return null; }
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════════
+       NEW-PROFILE QR  — points the phone at viva_UI.html to build a profile
+       ═══════════════════════════════════════════════════════════════════════════ */
+    function QRCanvas({ text, size = 260 }) {
+      const ref = useRef(null);
+      useEffect(() => {
+        if (!ref.current || !text) return;
+        ref.current.innerHTML = '';
+        if (typeof qrcode === 'undefined') {
+          ref.current.innerHTML = '<p style="font-size:13px;color:#a8a29e;text-align:center;padding:24px">QR library failed to load.</p>';
+          return;
+        }
+        try {
+          const qr = qrcode(0, 'M');
+          qr.addData(text);
+          qr.make();
+          const count = qr.getModuleCount();
+          const cell = Math.max(3, Math.floor(size / (count + 8)));
+          ref.current.innerHTML = qr.createSvgTag({ cellSize: cell, margin: cell * 4, scalable: true });
+          const svg = ref.current.querySelector('svg');
+          if (svg) { svg.style.width = size + 'px'; svg.style.height = size + 'px'; svg.style.display = 'block'; }
+        } catch (e) {
+          ref.current.innerHTML = '<p style="font-size:13px;color:#dc2626;text-align:center;padding:24px">Could not generate QR.</p>';
+        }
+      }, [text, size]);
+      return <div ref={ref} style={{ width: size, height: size, margin: '0 auto' }} />;
+    }
+    // qrcode-generator is optional here; load it lazily only if/when needed.
+    function ensureQRLib() {
+      if (typeof qrcode !== 'undefined') return Promise.resolve();
+      return new Promise((res) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+        s.onload = () => res(); s.onerror = () => res();
+        document.head.appendChild(s);
+      });
+    }
+
+    function NewProfileModal({ onClose }) {
+      const [ready, setReady] = useState(typeof qrcode !== 'undefined');
+      useEffect(() => { if (!ready) ensureQRLib().then(() => setReady(true)); }, []);
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 animate-fadeIn" style={{ backdropFilter:'blur(4px)' }} onClick={onClose}>
+          <div className="bg-white rounded-3xl px-10 py-9 w-[520px] max-w-[92vw] text-center shadow-2xl" onClick={e=>e.stopPropagation()}>
+            <div className="w-16 h-16 rounded-3xl mx-auto mb-4 flex items-center justify-center" style={{ background:'linear-gradient(135deg,#D4603A,#B84E2E)' }}><L.Smartphone size={30} color="#fff" /></div>
+            <h3 className="font-serif text-3xl text-stone-800">Let's personalize your beverage</h3>
+            <p className="text-base text-stone-500 mt-2 mb-6">Scan this with your phone to create your Viva Brew profile. When it's ready, show your profile QR back to this machine.</p>
+            <div className="bg-cream rounded-2xl border border-sand p-5 mb-5 inline-block">
+              {ready ? <QRCanvas text={PROFILE_APP_URL} size={260} />
+                     : <div style={{ width:260,height:260,display:'flex',alignItems:'center',justifyContent:'center' }}><Spinner color="#D4603A" /></div>}
+            </div>
+            <p className="text-sm text-stone-400 break-all mb-6">{PROFILE_APP_URL}</p>
+            <button onClick={onClose} className="kiosk-tap w-full py-4 rounded-2xl bg-stone-900 text-white text-lg font-semibold">Done</button>
+          </div>
+        </div>
+      );
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════════
+       SCAN SCREEN  — read a profile QR with the laptop/kiosk camera (jsQR)
+       ═══════════════════════════════════════════════════════════════════════════ */
+    function ScanScreen({ onProfile, onBack }) {
+      const videoRef  = useRef(null);
+      const canvasRef = useRef(null);
+      const streamRef = useRef(null);
+      const rafRef    = useRef(null);
+      const handledRef = useRef(false);
+      const [error, setError] = useState('');
+      const [scanning, setScanning] = useState(false);
+
+      useEffect(() => {
+        let cancelled = false;
+        const start = async () => {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            setError(window.isSecureContext === false
+              ? 'The camera needs a secure context. Serve this page over http://localhost or https:// (file:// blocks the camera).'
+              : 'Camera not available in this browser. Open in Chrome or Edge.');
+            return;
+          }
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+              video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } },
+              audio: false,
+            });
+            if (cancelled) { stream.getTracks().forEach(t => t.stop()); return; }
+            streamRef.current = stream;
+            const v = videoRef.current;
+            if (v) { v.srcObject = stream; v.setAttribute('playsinline', 'true'); await v.play().catch(()=>{}); }
+            setScanning(true);
+            tick();
+          } catch (e) {
+            setError(e.name === 'NotAllowedError'
+              ? 'Camera permission was denied. Allow camera access and try again.'
+              : 'Could not start the camera: ' + (e.message || e.name));
+          }
+        };
+
+        const tick = () => {
+          rafRef.current = requestAnimationFrame(tick);
+          if (handledRef.current) return;
+          const v = videoRef.current, c = canvasRef.current;
+          if (!v || !c || v.readyState !== v.HAVE_ENOUGH_DATA) return;
+          const w = v.videoWidth, h = v.videoHeight;
+          if (!w || !h) return;
+          c.width = w; c.height = h;
+          const ctx = c.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(v, 0, 0, w, h);
+          let img; try { img = ctx.getImageData(0, 0, w, h); } catch (_) { return; }
+          if (typeof jsQR === 'undefined') return;
+          const code = jsQR(img.data, w, h, { inversionAttempts: 'attemptBoth' });
+          if (code && code.data) {
+            const profile = parseProfileQR(code.data);
+            if (profile) { handledRef.current = true; stop(); onProfile(profile); }
+            else { setError("That QR isn't a Viva Brew profile. Use your profile QR from the phone app."); }
+          }
+        };
+
+        const stop = () => {
+          if (rafRef.current) cancelAnimationFrame(rafRef.current);
+          if (streamRef.current) streamRef.current.getTracks().forEach(t => t.stop());
+          streamRef.current = null;
+        };
+
+        start();
+        return () => { cancelled = true; stop(); };
+      }, []);
+
+      return (
+        <div className="flex flex-col flex-1 min-h-dvh screen-enter" style={{ background:'linear-gradient(160deg,#1c1917,#292524)' }}>
+          <div className="px-7 pt-12 pb-4 flex items-center gap-4">
+            <button onClick={onBack} className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-white/80 hover:bg-white/20 transition-colors"><L.ChevronLeft size={26} /></button>
+            <div><p className="text-xs font-bold uppercase tracking-widest" style={{color:'#E08462'}}>Load your profile</p><h2 className="font-serif text-2xl text-white leading-none mt-1">Scan your QR code</h2></div>
+          </div>
+
+          <div className="flex-1 flex flex-col items-center justify-center px-7 pb-10">
+            <p className="text-white/70 text-base mb-5 text-center max-w-md">Hold the QR code from your phone up to the camera.</p>
+            <div style={{ position:'relative', width:'100%', maxWidth:520, aspectRatio:'1 / 1', borderRadius:28, overflow:'hidden', background:'#000', boxShadow:'0 20px 60px rgba(0,0,0,0.45)' }}>
+              <video ref={videoRef} muted playsInline style={{ width:'100%', height:'100%', objectFit:'cover' }} />
+              {/* viewfinder frame */}
+              <div style={{ position:'absolute', inset:0, pointerEvents:'none' }}>
+                <div style={{ position:'absolute', top:'14%', left:'14%', right:'14%', bottom:'14%', border:'3px solid rgba(255,255,255,0.85)', borderRadius:20, boxShadow:'0 0 0 9999px rgba(0,0,0,0.25)' }} />
+              </div>
+              {scanning && <div style={{ position:'absolute', bottom:18, left:0, right:0, textAlign:'center' }}><span style={{ display:'inline-flex', alignItems:'center', gap:8, background:'rgba(0,0,0,0.55)', color:'#fff', fontSize:14, padding:'8px 16px', borderRadius:999 }}><Dot /> Looking for a QR code…</span></div>}
+            </div>
+            <canvas ref={canvasRef} style={{ display:'none' }} />
+            {error && <div style={{ marginTop:18, maxWidth:520, background:'#fef2f2', border:'1px solid #fecaca', borderRadius:14, padding:'12px 16px', fontSize:14, color:'#7f1d1d', textAlign:'center' }}>{error}</div>}
+          </div>
+        </div>
+      );
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════════
+       LOGIN  — load an existing phone profile onto the machine
+       ═══════════════════════════════════════════════════════════════════════════ */
+    function LoginScreen({ onSignIn, onScan, onNewProfile, onOperator }) {
+      const [err, setErr] = useState('');
+      const [showDemos, setShowDemos] = useState(false);
+      const fileRef = useRef(null);
+      const qrFileRef = useRef(null);
+      const ctx = detectContext();
+      const seasonEmoji = { winter:'❄️', spring:'🌸', summer:'☀️', autumn:'🍂' }[ctx.season];
+      const onFile = (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        const rd = new FileReader();
+        rd.onload = () => { try { const j = JSON.parse(rd.result); if (!j.goals && !j.user) throw new Error('Not a Viva Brew profile'); onSignIn({ ...j, name:(j.user&&j.user.name)||'You' }); setErr(''); } catch(ex){ setErr('Invalid profile file: '+ex.message); } };
+        rd.readAsText(f);
+      };
+      const onQrFile = (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        e.target.value = '';
+        const img = new Image();
+        const objUrl = URL.createObjectURL(f);
+        img.onload = () => {
+          URL.revokeObjectURL(objUrl);
+          const cv = document.createElement('canvas');
+          cv.width = img.naturalWidth; cv.height = img.naturalHeight;
+          const cx = cv.getContext('2d'); cx.drawImage(img, 0, 0);
+          let px; try { px = cx.getImageData(0, 0, cv.width, cv.height); } catch(_){ setErr('Could not read image data — try a different file.'); return; }
+          if (typeof jsQR === 'undefined') { setErr('QR decoder not ready — try again.'); return; }
+          const code = jsQR(px.data, cv.width, cv.height, { inversionAttempts:'attemptBoth' });
+          if (!code) { setErr('No QR code found in this image.'); return; }
+          const profile = parseProfileQR(code.data);
+          if (profile) { setErr(''); onSignIn(profile); }
+          else setErr("That QR isn't a Viva Brew profile — use the QR from your phone app.");
+        };
+        img.onerror = () => { URL.revokeObjectURL(objUrl); setErr('Could not load image.'); };
+        img.src = objUrl;
+      };
+      return (
+        <div className="flex flex-col flex-1 min-h-dvh screen-enter" style={{ background:'linear-gradient(160deg,#F5F0E8 0%,#EDE5D4 45%,#E8DDD0 100%)' }}>
+          <div className="absolute top-0 right-0 w-64 h-64 rounded-full opacity-30" style={{ background:'radial-gradient(circle,#E08462 0%,transparent 70%)', transform:'translate(30%,-30%)' }} />
+          <div className="absolute bottom-32 left-0 w-48 h-48 rounded-full opacity-20" style={{ background:'radial-gradient(circle,#7BA45D 0%,transparent 70%)', transform:'translate(-30%,0)' }} />
+
+          {/* header */}
+          <div className="px-8 pt-14 pb-3 flex items-center gap-4 relative z-10">
+            <div className="w-16 h-16 rounded-3xl flex items-center justify-center shadow-lg" style={{ background:'linear-gradient(135deg,#D4603A,#B84E2E)' }}>
+              <L.Coffee size={32} color="white" />
+            </div>
+            <div className="flex-1">
+              <h1 className="font-serif text-3xl text-stone-800 leading-none">Viva Brew</h1>
+              <p className="text-xs text-terracotta-600 font-semibold tracking-wide uppercase mt-1">Dispensing Machine</p>
+            </div>
+            <button onClick={onOperator} title="Operator" className="w-14 h-14 rounded-full bg-white/70 border border-sand flex items-center justify-center text-stone-400 hover:text-terracotta-500 hover:border-terracotta-300 transition-colors">
+              <L.Settings size={24} />
+            </button>
+          </div>
+
+          <div className="px-8 pt-4 relative z-10">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/70 border border-sand text-sm font-medium text-stone-600 mb-6">
+              <Icon name="Clock" size={16} color="#D4603A" />
+              {ctx.now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})} · {ctx.now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})} · {ctx.moment[0].toUpperCase()+ctx.moment.slice(1)} · {seasonEmoji} {ctx.season[0].toUpperCase()+ctx.season.slice(1)}
+            </div>
+            <h2 className="font-serif text-4xl text-stone-800 leading-tight mb-2">Ready for your blend?</h2>
+            <p className="text-stone-500 text-base mb-7">Scan your personal QR code to load your formula — adapted to your goals, lifestyle and to this particular moment. No profile yet? Create one in a couple of minutes.</p>
+          </div>
+
+          <div className="px-8 pb-8 overflow-y-auto relative z-10">
+            {/* Primary action — scan an existing profile QR */}
+            <button onClick={onScan}
+              className="kiosk-tap w-full flex items-center gap-5 rounded-3xl px-7 py-6 text-left shadow-lg active:scale-98 transition-all mb-4"
+              style={{ background:'linear-gradient(135deg,#D4603A,#B84E2E)', color:'#fff' }}>
+              <div className="w-16 h-16 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background:'rgba(255,255,255,0.18)' }}><L.ScanLine size={32} color="#fff" /></div>
+              <div className="flex-1">
+                <p className="font-semibold text-xl leading-tight">Scan my profile</p>
+                <p className="text-sm text-white/85 mt-0.5">Hold your phone's QR code up to the machine</p>
+              </div>
+              <L.ChevronRight size={26} color="rgba(255,255,255,0.85)" />
+            </button>
+
+            {/* New profile — opens a QR that points the phone at viva_UI.html */}
+            <button onClick={onNewProfile}
+              className="kiosk-tap w-full flex items-center gap-5 rounded-3xl px-7 py-6 text-left bg-white border border-sand shadow-sm hover:shadow-md hover:border-terracotta-200 active:scale-98 transition-all">
+              <div className="w-16 h-16 rounded-2xl flex items-center justify-center flex-shrink-0" style={{ background:'#5E8A3F22' }}><L.Sparkles size={30} color="#5E8A3F" /></div>
+              <div className="flex-1 min-w-0">
+                <p className="font-semibold text-xl leading-tight text-stone-800">New profile</p>
+                <p className="text-sm text-stone-500 mt-0.5">Let's personalize your beverage</p>
+              </div>
+              <L.ChevronRight size={26} color="#C3D5B2" />
+            </button>
+
+            {/* Secondary: load from file, or try a demo persona */}
+            <div className="flex items-center gap-3 py-5"><div className="flex-1 h-px bg-sand" /><span className="text-sm text-stone-400">other options</span><div className="flex-1 h-px bg-sand" /></div>
+            <input type="file" accept="application/json,.json" hidden ref={fileRef} onChange={onFile} />
+            <input type="file" accept="image/png,image/jpeg,image/*" hidden ref={qrFileRef} onChange={onQrFile} />
+            <div className="flex flex-col gap-3">
+              <div className="flex flex-col sm:flex-row gap-3">
+                <button onClick={() => qrFileRef.current.click()} className="kiosk-tap flex-1 py-4 rounded-2xl border-2 border-dashed text-base font-medium transition-all flex items-center justify-center gap-2" style={{ borderColor:'#3B82F6', color:'#3B82F6', background:'#EFF6FF' }}>
+                  <Icon name="Image" size={20} /> Import QR image (.png)
+                </button>
+                <button onClick={() => fileRef.current.click()} className="kiosk-tap flex-1 py-4 rounded-2xl border-2 border-dashed border-sand text-stone-500 text-base font-medium hover:border-terracotta-300 hover:text-terracotta-600 transition-all flex items-center justify-center gap-2">
+                  <Icon name="Upload" size={20} /> Load profile file (.json)
+                </button>
+              </div>
+              <button onClick={() => setShowDemos(v => !v)} className="kiosk-tap w-full py-4 rounded-2xl border-2 border-sand text-stone-500 text-base font-medium hover:border-terracotta-300 hover:text-terracotta-600 transition-all flex items-center justify-center gap-2">
+                <Icon name="Users" size={20} /> {showDemos ? 'Hide demo profiles' : 'Try a demo profile'}
+              </button>
+            </div>
+            {err && <p className="text-red-500 text-sm text-center mt-2">{err}</p>}
+
+            {showDemos && (
+              <div className="grid grid-cols-2 gap-4 mt-5">
+                {DEMO_PROFILES.map(p => (
+                  <button key={p.id} onClick={() => onSignIn({ ...p.json, name:p.json.user.name, _persona:p })}
+                    className="kiosk-tap flex items-center gap-4 bg-white rounded-3xl border border-sand shadow-sm px-5 py-4 text-left hover:shadow-md hover:border-terracotta-200 active:scale-98 transition-all">
+                    <div className="w-16 h-16 rounded-2xl flex items-center justify-center text-3xl flex-shrink-0" style={{ background:p.color+'22' }}>{p.emoji}</div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-baseline gap-2"><p className="font-semibold text-stone-800 text-lg">{p.name}</p><span className="text-sm text-stone-400">{p.age}</span></div>
+                      <p className="text-sm text-stone-500 truncate">{p.occupation}</p>
+                      <div className="flex flex-wrap gap-1.5 mt-1.5">{p.goalLabels.map(g => <span key={g} className="px-2 py-0.5 rounded-full text-xs font-medium" style={{ background:p.color+'18', color:p.color }}>{g}</span>)}</div>
+                    </div>
+                    <L.ChevronRight size={22} color="#C3D5B2" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════════
+       PIN MODAL — operator unlock (code 1234)
+       ═══════════════════════════════════════════════════════════════════════════ */
+    const OPERATOR_PIN = '1234';
+    function PinModal({ onClose, onUnlock }) {
+      const [pin, setPin] = useState(''); const [err, setErr] = useState(false);
+      const press = (k) => {
+        if (k === 'del') { setPin(p => p.slice(0,-1)); setErr(false); return; }
+        if (pin.length >= 4) return;
+        const next = pin + k; setPin(next); setErr(false);
+        if (next.length === 4) setTimeout(() => { if (next === OPERATOR_PIN) onUnlock(); else { setErr(true); setTimeout(()=>setPin(''), 450); } }, 120);
+      };
+      return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 animate-fadeIn" style={{ backdropFilter:'blur(4px)' }} onClick={onClose}>
+          <div className="bg-white rounded-3xl px-9 py-9 w-[420px] max-w-[90vw] text-center shadow-2xl" onClick={e=>e.stopPropagation()}>
+            <div className="w-20 h-20 rounded-3xl mx-auto mb-4 flex items-center justify-center" style={{ background:'#1c191711' }}><Icon name="Lock" size={34} color="#1c1917" /></div>
+            <h3 className="font-serif text-2xl text-stone-800">Operator Access</h3>
+            <p className="text-sm text-stone-500 mt-1 mb-7">Enter the 4-digit service code</p>
+            <div className="flex justify-center gap-4 mb-8" style={ err ? { animation:'pinShake .4s' } : {} }>
+              {[0,1,2,3].map(i => <div key={i} className="w-5 h-5 rounded-full border-2 transition-all" style={{ borderColor: err?'#dc2626':(i<pin.length?'#D4603A':'#E8E0D0'), background: i<pin.length && !err ? '#D4603A' : 'transparent' }} />)}
+            </div>
+            <div className="grid grid-cols-3 gap-3.5">
+              {['1','2','3','4','5','6','7','8','9'].map(k => <button key={k} onClick={()=>press(k)} className="py-6 rounded-2xl bg-oat border border-sand text-2xl font-bold text-stone-700 hover:border-terracotta-300 active:scale-95 transition-all">{k}</button>)}
+              <div /><button onClick={()=>press('0')} className="py-6 rounded-2xl bg-oat border border-sand text-2xl font-bold text-stone-700 hover:border-terracotta-300 active:scale-95 transition-all">0</button>
+              <button onClick={()=>press('del')} className="py-6 rounded-2xl bg-white border border-sand text-stone-400 hover:border-terracotta-300 active:scale-95 transition-all flex items-center justify-center"><Icon name="Delete" size={26} /></button>
+            </div>
+            <button onClick={onClose} className="mt-5 text-sm text-stone-400 hover:text-stone-600 py-2 px-4">Cancel</button>
+          </div>
+        </div>
+      );
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════════
+       NUTRITION FACTS MODAL  (EU Annex XIII label — from viva_UI.html)
+       ═══════════════════════════════════════════════════════════════════════════ */
+    const NRV_ORDER = ['vitamin_b3','vitamin_b5','vitamin_b6','vitamin_b12','calcium','magnesium','zinc'];
+    function NutritionFactsModal({ nutrients, recipe, onClose }) {
+      const totalMl = Object.values(recipe||{}).filter(v=>v.ml>0).reduce((s,v)=>s+v.ml,0);
+      const all = Object.entries(nutrients||{});
+      const withNRV = NRV_ORDER.map(id => [id, nutrients[id]]).filter(([,d]) => d && d.nrv_percent!=null);
+      const ids = new Set(withNRV.map(([id])=>id));
+      const withoutNRV = all.filter(([id,d]) => !ids.has(id) && d.nrv_percent==null).sort((a,b)=>(b[1].amount_mg||0)-(a[1].amount_mg||0));
+      const NrvBar = ({pct}) => {
+        const cap = Math.min(pct,100);
+        const color = pct>=50?'#16a34a':pct>=25?'#2563eb':pct>=10?'#f59e0b':'#94a3b8';
+        const label = pct>=50?'High':pct>=25?'Good':pct>=10?'Moderate':'Low';
+        return (
+          <div style={{display:'flex',alignItems:'center',gap:8,justifyContent:'flex-end'}}>
+            <div style={{width:56,height:8,background:'#e5e7eb',borderRadius:4,overflow:'hidden'}}>
+              <div style={{width:cap+'%',height:'100%',background:color,borderRadius:4,transition:'width .4s'}}/>
+            </div>
+            <span style={{fontSize:13,fontWeight:800,color,minWidth:34,textAlign:'right'}}>{pct}%</span>
+            <span style={{fontSize:10,color:'#9ca3af',minWidth:42,textAlign:'left'}}>{label}</span>
+          </div>
+        );
+      };
+      return (
+        <div className="fixed inset-0 bg-black/50 flex items-end z-50 animate-fadeIn" onClick={onClose}>
+          <div className="w-full bg-white rounded-t-3xl max-h-[92vh] overflow-y-auto" onClick={e=>e.stopPropagation()}>
+            <div className="flex justify-center pt-3"><div className="w-12 h-1.5 rounded-full bg-stone-300" /></div>
+            <div className="px-7 pt-4 pb-3 flex justify-between items-start">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider" style={{color:'#D4603A'}}>Personalised recipe</p>
+                <h3 className="font-serif text-3xl text-stone-900 mt-1">Nutrition Facts</h3>
+                <p className="text-sm text-stone-500 mt-0.5">Per serving · <strong>{totalMl.toFixed(1)} mL</strong> of concentrate</p>
+              </div>
+              <button onClick={onClose} className="text-stone-400 p-2 mt-1"><L.X size={30} /></button>
+            </div>
+
+            {/* Vitamins & Minerals with NRV */}
+            {withNRV.length>0 && (
+              <div className="mx-6 mb-4 rounded-2xl overflow-hidden border border-stone-200">
+                <div style={{background:'#1c1917',padding:'10px 16px',display:'flex',alignItems:'center',gap:8}}>
+                  <L.Leaf size={16} color="#86efac" />
+                  <span style={{fontSize:12,fontWeight:800,letterSpacing:'.08em',textTransform:'uppercase',color:'#fff'}}>Vitamins &amp; Minerals</span>
+                  <span style={{marginLeft:'auto',fontSize:11,color:'#a8a29e'}}>% Daily Reference Value</span>
+                </div>
+                {withNRV.map(([id,d],i) => (
+                  <div key={id} style={{display:'flex',alignItems:'center',padding:'12px 16px',borderBottom:i<withNRV.length-1?'1px solid #f3f4f6':'none',background:i%2===0?'#fff':'#fafafa'}}>
+                    <div style={{flex:1}}>
+                      <p style={{fontSize:15,fontWeight:600,color:'#1c1917',lineHeight:1.2}}>{d.display_name}</p>
+                      <p style={{fontSize:13,color:'#78716c',marginTop:1}}>{d.value}</p>
+                    </div>
+                    <NrvBar pct={d.nrv_percent} />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Other compounds (no NRV) */}
+            {withoutNRV.length>0 && (
+              <div className="mx-6 mb-4 rounded-2xl overflow-hidden border border-stone-200">
+                <div style={{background:'#374151',padding:'10px 16px',display:'flex',alignItems:'center',gap:8}}>
+                  <L.FlaskConical size={16} color="#fcd34d" />
+                  <span style={{fontSize:12,fontWeight:800,letterSpacing:'.08em',textTransform:'uppercase',color:'#fff'}}>Other Compounds</span>
+                  <span style={{marginLeft:'auto',fontSize:11,color:'#9ca3af'}}>No established NRV</span>
+                </div>
+                {withoutNRV.map(([id,d],i) => (
+                  <div key={id} style={{display:'flex',alignItems:'center',padding:'12px 16px',borderBottom:i<withoutNRV.length-1?'1px solid #f3f4f6':'none',background:i%2===0?'#fff':'#fafafa'}}>
+                    <div style={{flex:1}}>
+                      <p style={{fontSize:15,fontWeight:600,color:'#1c1917',lineHeight:1.2}}>{d.display_name}</p>
+                    </div>
+                    <p style={{fontSize:15,fontWeight:700,color:'#374151'}}>{d.value}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <p className="text-xs text-stone-400 text-center mx-6 mb-4 leading-relaxed">* NRV per EU Reg. 1169/2011 Annex XIII. Values are for vitamins &amp; minerals only — caffeine, cocoa extract and fibre have no established NRV.</p>
+            <p className="text-[11px] text-stone-400 text-center mx-6 mb-5 leading-relaxed">Calculated for your personalised recipe. Final amounts may vary with formulation concentrations.</p>
+            </div>
+            <div className="px-6 pb-10"><button onClick={onClose} className="kiosk-tap w-full py-5 rounded-2xl bg-stone-900 text-white text-lg font-semibold" style={{ maxWidth:520, margin:'0 auto', display:'block' }}>Close</button></div>
+          </div>
+        </div>
+      );
+    }
+
+    const Spinner = ({color}) => <div style={{ width:16,height:16,borderRadius:'50%',border:'2px solid '+color,borderTopColor:'transparent',animation:'spin .8s linear infinite' }} />;
+    const Dot = () => <div style={{ width:8,height:8,borderRadius:'50%',background:'#D4603A',animation:'pulse 1.2s ease-in-out infinite',flexShrink:0 }} />;
+
+    /* ═══════════════════════════════════════════════════════════════════════════
+       SERIAL CONNECT BAR  (Web Serial — replaces /ports)
+       ═══════════════════════════════════════════════════════════════════════════ */
+    function ConnectBar({ connected, onToggle, error }) {
+      return (
+        <div style={{ marginBottom:16 }}>
+          <div style={{ display:'flex',justifyContent:'space-between',alignItems:'center',marginBottom:8 }}>
+            <span style={{ fontSize:13,fontWeight:700,color:'#44403c',textTransform:'uppercase',letterSpacing:'.06em' }}>Boxer 9QX — USB Serial</span>
+          </div>
+          {!('serial' in navigator)
+            ? <div style={{ background:'#fef3c7',border:'1px solid #fcd34d',borderRadius:12,padding:'12px 15px',fontSize:14,color:'#92400e' }}>Web Serial unavailable — open in Chrome or Edge.</div>
+            : <button onClick={onToggle} style={{ width:'100%',padding:'15px 16px',borderRadius:14,fontSize:16,fontWeight:700,border:'1.5px solid '+(connected?'#86efac':'#e7e5e4'),background:connected?'#f0fdf4':'#fff',color:connected?'#15803d':'#1c1917',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',gap:10 }}>
+                <span style={{ width:10,height:10,borderRadius:'50%',background:connected?'#22c55e':'#9ca3af' }} />
+                {connected ? 'Connected — tap to disconnect' : 'Connect to dispensing machine'}
+              </button>}
+          {error && <div style={{ marginTop:10,background:'#fef2f2',border:'1px solid #fecaca',borderRadius:12,padding:'10px 13px',fontSize:14,color:'#7f1d1d' }}>{error}</div>}
+        </div>
+      );
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════════
+       DISPENSE  (consumer) — fires all pumps in parallel over Web Serial
+       ═══════════════════════════════════════════════════════════════════════════ */
+    function DispenseModal({ recipe, autostart, onClose, onComplete }) {
+      const [connected, setConnected] = useState(boxer.connected);
+      const [phase, setPhase] = useState('idle');          // idle|running|done|error
+      const [done, setDone] = useState([]); const [running, setRunning] = useState([]);
+      const [pumpK, setPumpK] = useState({}); const [status, setStatus] = useState(''); const [error, setError] = useState('');
+      const active = PUMP_ORDER.map(n => ({ name:n, info:recipe[n] })).filter(({info}) => info && info.ml>0);
+      const started = useRef(false);
+
+      const toggleConn = async () => {
+        if (boxer.connected) { await boxer.disconnect(); setConnected(false); return; }
+        try { setError(''); await boxer.connect(); setConnected(true); } catch(e){ if(e.name!=='NotFoundError') setError(e.message); }
+      };
+      // One-tap dispense: connect if needed (the donut tap is the user gesture), then brew.
+      const connectAndRun = async () => {
+        if (started.current) return; started.current = true;
+        if (!boxer.connected) {
+          setPhase('connecting'); setError('');
+          try { await boxer.connect(); setConnected(true); }
+          catch(e){ started.current=false; if(e.name==='NotFoundError'){ onClose(); } else { setError(e.message); setPhase('error'); } return; }
+        }
+        run();
+      };
+      const run = async () => {
+        if (!boxer.connected) { setError('Connect the machine first.'); return; }
+        setPhase('running'); setDone([]); setRunning([]); setPumpK({}); setStatus('Reading calibration…'); setError(''); boxer.done.clear();
+        try {
+          const schedule = [];
+          for (const { name, info } of active) { const pump=PUMP_MAP[name]; const ul=Math.max(100, Math.round(info.ml*1000)); let k=null; try{ k=await boxer.getK(pump); }catch(_){} schedule.push({name,pump,ul,k}); setPumpK(m=>({...m,[name]:k})); }
+          setStatus('Firing all pumps in parallel…');
+          for (const s of schedule) { setRunning(r=>[...new Set([...r,s.name])]); await boxer.startDose(s.pump, s.ul); }
+          // collect completions
+          const t0=Date.now();
+          while (schedule.some(s=>!boxer.done.has(s.pump)) && Date.now()-t0<360000) {
+            await new Promise(r=>setTimeout(r,150));
+            schedule.forEach(s => { if (boxer.done.has(s.pump)) { setDone(d=>d.includes(s.name)?d:[...d,s.name]); setRunning(r=>r.filter(x=>x!==s.name)); } });
+          }
+          if (schedule.some(s=>!boxer.done.has(s.pump))) throw new Error('Some pumps timed out');
+          setStatus('Sending machine to sleep…'); await boxer.sleepMachine();
+          setPhase('done'); setStatus('');
+        } catch(e){ setError(e.message); setPhase('error'); }
+      };
+      const totalMl = active.reduce((s,{info})=>s+info.ml,0);
+
+      // Autostart: the user already tapped Dispense — go straight to brewing (one click total).
+      useEffect(() => { if (autostart && !started.current) connectAndRun(); }, []);
+
+      const pct = active.length ? Math.round(done.length/active.length*100) : 0;
+
+      return (
+        <div style={{ position:'fixed',inset:0,zIndex:60,background:'linear-gradient(165deg,#F5F0E8,#EDE5D4 55%,#E8DDD0)',display:'flex',flexDirection:'column' }}>
+          {/* close — only when it's safe to back out */}
+          {(phase==='idle'||phase==='error') &&
+            <button onClick={onClose} style={{ position:'absolute',top:22,right:22,width:48,height:48,borderRadius:'50%',background:'rgba(255,255,255,0.7)',border:'1px solid #E8E0D0',display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer',color:'#78716c',zIndex:2 }}><L.X size={26} /></button>}
+
+          <div style={{ flex:1,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center',padding:'40px 32px',textAlign:'center' }}>
+
+            {phase==='done' ? (
+              <>
+                <div style={{ width:140,height:140,borderRadius:'50%',background:'#dcfce7',display:'flex',alignItems:'center',justifyContent:'center',marginBottom:28,boxShadow:'0 12px 40px rgba(22,163,74,0.25)' }}><L.Check size={72} color="#16a34a" strokeWidth={2.5} /></div>
+                <h2 style={{ fontFamily:'"DM Serif Display",Georgia,serif',fontSize:42,color:'#1c1917',lineHeight:1.1 }}>Your brew is ready</h2>
+                <p style={{ fontSize:18,color:'#78716c',marginTop:12 }}>Enjoy your personalised Viva Brew.</p>
+                <button onClick={() => (onComplete ? onComplete() : onClose())} style={{ marginTop:40,padding:'20px 64px',borderRadius:20,background:'linear-gradient(135deg,#D4603A,#B84E2E)',color:'#fff',fontWeight:700,fontSize:20,border:'none',cursor:'pointer',boxShadow:'0 8px 24px rgba(212,96,58,0.3)' }}>Done</button>
+              </>
+
+            ) : phase==='error' ? (
+              <>
+                <div style={{ width:120,height:120,borderRadius:'50%',background:'#fef2f2',display:'flex',alignItems:'center',justifyContent:'center',marginBottom:24 }}><L.X size={60} color="#dc2626" /></div>
+                <h2 style={{ fontFamily:'"DM Serif Display",Georgia,serif',fontSize:34,color:'#1c1917' }}>Something interrupted us</h2>
+                <p style={{ fontSize:15,color:'#9a3412',marginTop:14,maxWidth:420,background:'#fff7ed',border:'1px solid #fed7aa',borderRadius:14,padding:'14px 18px' }}>{error}</p>
+                <div style={{ display:'flex',gap:14,marginTop:34 }}>
+                  <button onClick={onClose} style={{ padding:'18px 40px',borderRadius:18,background:'#fff',border:'1.5px solid #E8E0D0',color:'#57534e',fontWeight:600,fontSize:18,cursor:'pointer' }}>Cancel</button>
+                  <button onClick={run} style={{ padding:'18px 48px',borderRadius:18,background:'linear-gradient(135deg,#D4603A,#B84E2E)',color:'#fff',fontWeight:700,fontSize:18,border:'none',cursor:'pointer' }}>Try again</button>
+                </div>
+              </>
+
+            ) : phase==='connecting' ? (
+              <>
+                <div style={{ width:120,height:120,borderRadius:'50%',background:'#fff',display:'flex',alignItems:'center',justifyContent:'center',marginBottom:28,boxShadow:'0 8px 30px rgba(0,0,0,0.08)' }}>
+                  <div style={{ width:46,height:46,borderRadius:'50%',border:'5px solid #F4C9B5',borderTopColor:'#D4603A',animation:'spin .8s linear infinite' }} />
+                </div>
+                <h2 style={{ fontFamily:'"DM Serif Display",Georgia,serif',fontSize:34,color:'#1c1917' }}>Waking the machine…</h2>
+                <p style={{ fontSize:16,color:'#78716c',marginTop:10 }}>Just a moment.</p>
+              </>
+
+            ) : phase==='running' ? (
+              <>
+                {/* big progress ring */}
+                <div style={{ position:'relative',width:240,height:240,marginBottom:34 }}>
+                  <svg width="240" height="240" style={{ transform:'rotate(-90deg)' }}>
+                    <circle cx="120" cy="120" r="106" fill="none" stroke="#fff" strokeWidth="16" />
+                    <circle cx="120" cy="120" r="106" fill="none" stroke="#D4603A" strokeWidth="16" strokeLinecap="round"
+                      strokeDasharray={2*Math.PI*106} strokeDashoffset={2*Math.PI*106*(1-pct/100)} style={{ transition:'stroke-dashoffset .6s ease' }} />
+                  </svg>
+                  <div style={{ position:'absolute',inset:0,display:'flex',flexDirection:'column',alignItems:'center',justifyContent:'center' }}>
+                    <L.Coffee size={48} color="#D4603A" style={{ animation:'pulse 1.6s ease-in-out infinite' }} />
+                    <p style={{ fontFamily:'"DM Serif Display",Georgia,serif',fontSize:38,color:'#1c1917',marginTop:8,lineHeight:1 }}>{pct}%</p>
+                  </div>
+                </div>
+                <h2 style={{ fontFamily:'"DM Serif Display",Georgia,serif',fontSize:34,color:'#1c1917' }}>Preparing your brew…</h2>
+                <p style={{ fontSize:16,color:'#78716c',marginTop:10 }}>Blending {totalMl.toFixed(1)} mL just for you. Please keep your cup in place.</p>
+              </>
+
+            ) : (
+              /* idle — minimal confirm, no technical pump info */
+              <>
+                <div style={{ width:120,height:120,borderRadius:'50%',background:'radial-gradient(circle at 38% 32%,#FAE5DC,#F4C9B5)',display:'flex',alignItems:'center',justifyContent:'center',marginBottom:26 }}><L.Coffee size={56} color="#B84E2E" /></div>
+                <h2 style={{ fontFamily:'"DM Serif Display",Georgia,serif',fontSize:40,color:'#1c1917',lineHeight:1.1 }}>Ready to brew?</h2>
+                <p style={{ fontSize:18,color:'#78716c',marginTop:12 }}>Your personalised blend — {totalMl.toFixed(1)} mL.</p>
+                <p style={{ fontSize:15,color:'#a8a29e',marginTop:6 }}>Place your cup under the spout before you start.</p>
+
+                {!connected && (
+                  <div style={{ marginTop:26,width:'100%',maxWidth:440 }}>
+                    {!('serial' in navigator)
+                      ? <div style={{ background:'#fef3c7',border:'1px solid #fcd34d',borderRadius:14,padding:'14px 18px',fontSize:15,color:'#92400e' }}>Open in Chrome or Edge to dispense.</div>
+                      : <button onClick={toggleConn} style={{ width:'100%',padding:'16px',borderRadius:16,fontSize:16,fontWeight:600,border:'1.5px solid #E8E0D0',background:'#fff',color:'#57534e',cursor:'pointer',display:'flex',alignItems:'center',justifyContent:'center',gap:10 }}><span style={{ width:10,height:10,borderRadius:'50%',background:'#9ca3af' }} />Tap to connect the machine</button>}
+                    {error && <div style={{ marginTop:12,background:'#fef2f2',border:'1px solid #fecaca',borderRadius:12,padding:'10px 14px',fontSize:14,color:'#7f1d1d' }}>{error}</div>}
+                  </div>
+                )}
+
+                <button onClick={run} disabled={!connected}
+                  style={{ marginTop:34,padding:'22px 72px',borderRadius:22,fontWeight:700,fontSize:22,border:'none',cursor:connected?'pointer':'default',display:'flex',alignItems:'center',justifyContent:'center',gap:14,
+                           background:connected?'linear-gradient(135deg,#D4603A,#B84E2E)':'#E8E0D0',color:connected?'#fff':'#a8a29e',boxShadow:connected?'0 10px 30px rgba(212,96,58,0.32)':'none' }}>
+                  <L.Coffee size={28} /> Start brewing
+                </button>
+                {connected && <button onClick={onClose} style={{ marginTop:16,fontSize:16,color:'#a8a29e',background:'none',border:'none',cursor:'pointer',padding:'8px 16px' }}>Cancel</button>}
+              </>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════════
+       RESULT  — personalized recipe (Viva Brew result screen)
+       ═══════════════════════════════════════════════════════════════════════════ */
+    const FEELING_OPTIONS = [
+      { id:'tired',   label:'Feeling tired',   icon:'BatteryLow',  color:'#F97316', checkin:{ fatigued:true } },
+      { id:'towell',  label:'Feeling too well', icon:'Smile',       color:'#22C55E', checkin:{ not_well:false, fatigued:false, stressed:false } },
+      { id:'stressed',label:'Feeling stressed', icon:'AlertCircle', color:'#8B5CF6', checkin:{ stressed:true } },
+    ];
+
+    function FeelingModal({ current, onSelect, onClose }) {
+      return (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 animate-fadeIn" style={{backdropFilter:'blur(4px)'}} onClick={onClose}>
+          <div className="w-full bg-white rounded-t-3xl px-7 pt-5 pb-8 max-w-[800px]" onClick={e=>e.stopPropagation()}>
+            <div className="flex justify-center mb-4"><div className="w-12 h-1.5 rounded-full bg-stone-300" /></div>
+            <h3 className="font-serif text-3xl text-stone-900 mb-1">How do you feel today?</h3>
+            <p className="text-stone-500 text-sm mb-5">Your answer will fine-tune today's formula.</p>
+            <div className="grid grid-cols-3 gap-3 mb-4">
+              {FEELING_OPTIONS.map(opt => {
+                const sel = current === opt.id;
+                return (
+                  <button key={opt.id} onClick={() => { onSelect(sel ? null : opt.id); onClose(); }}
+                    className="flex flex-col items-center gap-3 rounded-2xl py-6 px-3 border-2 transition-all active:scale-95"
+                    style={{ borderColor:sel?opt.color:'#E8E0D0', background:sel?opt.color+'18':'#fff' }}>
+                    <div className="w-14 h-14 rounded-2xl flex items-center justify-center" style={{background:opt.color+'22'}}>
+                      <Icon name={opt.icon} size={28} color={opt.color} />
+                    </div>
+                    <span className="text-sm font-semibold text-center leading-tight" style={{color:sel?opt.color:'#1c1917'}}>{opt.label}</span>
+                    {sel && <span className="text-xs px-2 py-0.5 rounded-full font-bold" style={{background:opt.color,color:'#fff'}}>Active</span>}
+                  </button>
+                );
+              })}
+            </div>
+            {current && <button onClick={() => { onSelect(null); onClose(); }} className="w-full py-3 rounded-xl text-sm font-semibold text-stone-500 border border-sand">Clear feeling override</button>}
+          </div>
+        </div>
+      );
+    }
+
+    function ResultScreen({ profile, onLogout, onOperator }) {
+      const [size, setSize] = useState('M');
+      const [showNutrition, setShowNutrition] = useState(false);
+      const [showDispense, setShowDispense] = useState(false);
+      const [showFeeling, setShowFeeling] = useState(false);
+      const [feeling, setFeeling] = useState(null);        // null | 'tired' | 'towell' | 'stressed'
+      const [manualPremix, setManualPremix] = useState(null); // null | premix name
+      const chartRef = useRef(null); const chartInst = useRef(null);
+
+      const feelingCheckin = feeling ? FEELING_OPTIONS.find(f=>f.id===feeling)?.checkin : null;
+      const eng = React.useMemo(() => runEngine(profile, size, feelingCheckin), [profile, size, feeling]);
+      const { recommendation: baseRec, nutrients: baseNutrients, ctx } = eng;
+
+      // Manual premix override: zero everything except the chosen premix at full dose
+      const recommendation = React.useMemo(() => {
+        if (!manualPremix) return baseRec;
+        const manual = {};
+        PREMIXES.forEach(p => {
+          if (p === manualPremix) {
+            const c = CATALOGUE[p];
+            const doses = Math.floor(c.max_dose_ml / c.step_ml);
+            manual[p] = { ...baseRec[p], doses, ml: doses * c.step_ml, blocked_by: [] };
+          } else {
+            manual[p] = { ...(baseRec[p]||{}), doses:0, ml:0, blocked_by:['manual override'] };
+          }
+        });
+        return manual;
+      }, [baseRec, manualPremix]);
+      const nutrients = React.useMemo(() => computeNutrients(recommendation), [recommendation]);
+
+      const entries = Object.entries(recommendation).filter(([,v]) => v.ml>0).sort((a,b)=>b[1].ml-a[1].ml);
+      const blocked = Object.entries(recommendation).filter(([,v]) => v.ml===0 && v.blocked_by && v.blocked_by.length>0);
+      const totalMl = entries.reduce((s,[,v])=>s+v.ml,0);
+      const name = profile.name || (profile.user&&profile.user.name) || 'Your';
+      const seasonEmoji = { winter:'❄️', spring:'🌸', summer:'☀️', autumn:'🍂' }[ctx.season];
+
+      useEffect(() => {
+        if (!chartRef.current || entries.length===0) return;
+        let cancelled=false;
+        const setup=()=>{ if(cancelled)return; if(!window.Chart){ setTimeout(setup,150); return; }
+          if(chartInst.current){ chartInst.current.destroy(); chartInst.current=null; }
+          const c=chartRef.current.getContext('2d'); if(!c)return;
+          chartInst.current=new window.Chart(c,{ type:'doughnut', data:{ labels:entries.map(([n])=>n), datasets:[{ data:entries.map(([,v])=>v.ml), backgroundColor:entries.map(([n])=>PREMIX_COLORS[n]), borderColor:'#FAFAF8', borderWidth:3 }] },
+            options:{ responsive:false, cutout:'66%', plugins:{ legend:{display:false}, tooltip:{ callbacks:{ label:(x)=>` ${x.label}: ${x.raw.toFixed(1)} mL` } } }, animation:{ duration:900, easing:'easeInOutQuart' } } });
+        };
+        setup(); return ()=>{ cancelled=true; if(chartInst.current){ chartInst.current.destroy(); chartInst.current=null; } };
+      }, [eng, size]);
+
+      return (
+        <div className="flex flex-col screen-enter" style={{ background:'#FAFAF8', height:'100dvh', overflow:'hidden' }}>
+
+          {/* ── FIXED TOP: header + size selector ── */}
+          <div style={{ background:'linear-gradient(160deg,#F5F0E8,#EDE5D4)', flexShrink:0 }}>
+            <div className="px-7 pt-8 pb-2 flex items-center justify-between">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-widest mb-1" style={{color:'#D4603A'}}>We help you feel at your best</p>
+                <h2 className="font-serif text-4xl text-stone-800 leading-none">{name}'s Formula</h2>
+              </div>
+              <div className="flex gap-2">
+                <button onClick={onOperator} title="Operator" className="w-12 h-12 rounded-full bg-white/70 border border-sand flex items-center justify-center text-stone-400 hover:text-terracotta-500 transition-colors"><L.Settings size={22} /></button>
+                <button onClick={onLogout} title="Sign out" className="w-12 h-12 rounded-full bg-white/70 border border-sand flex items-center justify-center text-stone-400 hover:text-terracotta-500 transition-colors"><Icon name="LogOut" size={22} /></button>
+              </div>
+            </div>
+            <div className="px-7 pb-1 flex items-center gap-2">
+              <Icon name="Clock" size={13} color="#D4603A" />
+              <span className="text-xs font-medium text-terracotta-700">
+                {ctx.now.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})} · {ctx.now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})} · {ctx.moment[0].toUpperCase()+ctx.moment.slice(1)} · {seasonEmoji} {ctx.season[0].toUpperCase()+ctx.season.slice(1)}
+              </span>
+            </div>
+            {/* size selector */}
+            <div className="px-7 pt-3 pb-3">
+              <div className="flex gap-2">
+                {['XS','S','M','L'].map(s => { const sm=SIZE_META[s], sel=size===s;
+                  return <button key={s} onClick={()=>setSize(s)} className="flex-1 py-2 rounded-xl border-2 text-center transition-all active:scale-95" style={{ background: sel?sm.color+'18':'#fff', borderColor: sel?sm.color:'#E8E0D0' }}>
+                    <span className="block text-sm font-black leading-none" style={{ color: sel?sm.color:'#78716C' }}>{s}</span>
+                    <span className="block text-[9px] font-medium mt-0.5" style={{ color: sel?sm.color+'cc':'#a8a29e' }}>{sm.premixCap}</span>
+                  </button>; })}
+              </div>
+              {size==='XS' && <p className="text-[10px] text-stone-400 mt-1.5 text-center">XS cup is too small for any premix — choose S, M or L</p>}
+            </div>
+
+            {/* How do you feel today */}
+            <div className="px-7 pb-4 flex gap-2">
+              <button onClick={()=>setShowFeeling(true)}
+                className="flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl border-2 font-semibold text-sm transition-all active:scale-95"
+                style={{ borderColor: feeling ? FEELING_OPTIONS.find(f=>f.id===feeling)?.color : '#E8E0D0',
+                         background: feeling ? FEELING_OPTIONS.find(f=>f.id===feeling)?.color+'18' : '#fff',
+                         color: feeling ? FEELING_OPTIONS.find(f=>f.id===feeling)?.color : '#78716c' }}>
+                <Icon name={feeling ? FEELING_OPTIONS.find(f=>f.id===feeling)?.icon : 'Heart'} size={18} />
+                {feeling ? FEELING_OPTIONS.find(f=>f.id===feeling)?.label : 'How do you feel today?'}
+              </button>
+              {feeling && <button onClick={()=>setFeeling(null)} className="w-12 h-12 rounded-2xl border-2 border-sand flex items-center justify-center text-stone-400 hover:text-red-400 transition-colors"><L.X size={18} /></button>}
+            </div>
+          </div>
+
+          {/* ── MIDDLE: donut with dispense button in its center (fixed) ── */}
+          <div className="flex flex-col items-center px-7 py-3" style={{ flexShrink:0, background:'#FAFAF8' }}>
+            <div className="relative" style={{ width:260, height:260 }}>
+              {entries.length>0
+                ? <canvas ref={chartRef} width="260" height="260" />
+                : <div className="w-full h-full rounded-full border-4 border-sand flex items-center justify-center"><L.Coffee size={56} color="#D4603A" /></div>}
+
+              {/* Dispense button — sits inside the donut hole; one tap starts brewing */}
+              {entries.length>0 ? (
+                <button onClick={()=>setShowDispense(true)}
+                  className="absolute rounded-full font-bold text-white shadow-xl active:scale-95 transition-transform flex flex-col items-center justify-center"
+                  style={{ top:'50%', left:'50%', width:150, height:150, transform:'translate(-50%,-50%)',
+                           background:'radial-gradient(circle at 38% 32%,#E08462,#C9512E 70%,#B84E2E)',
+                           border:'5px solid #FAFAF8' }}>
+                  <L.Coffee size={30} color="rgba(255,255,255,0.95)" />
+                  <span style={{ fontSize:17, letterSpacing:'.01em', lineHeight:1.15, marginTop:4 }}>Dispense</span>
+                  <span style={{ fontSize:11, opacity:.8, fontWeight:500, marginTop:3 }}>{totalMl.toFixed(1)} mL</span>
+                </button>
+              ) : (
+                <div className="absolute rounded-full flex flex-col items-center justify-center text-stone-400 text-center"
+                  style={{ top:'50%', left:'50%', width:150, height:150, transform:'translate(-50%,-50%)',
+                           background:'#FAFAF8', border:'2px dashed #E8E0D0' }}>
+                  <L.Coffee size={28} color="#C3D5B2" />
+                  <span style={{ fontSize:13, marginTop:6, padding:'0 18px', lineHeight:1.3 }}>Choose a larger cup</span>
+                </div>
+              )}
+            </div>
+            {/* Manual premix selector — max 1, full dose */}
+            <div className="flex gap-1.5 mt-2 flex-wrap justify-center">
+              {PREMIXES.map(p => { const sel = manualPremix===p; const c = PREMIX_COLORS[p];
+                return <button key={p} onClick={()=>setManualPremix(sel?null:p)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all active:scale-95"
+                  style={{ borderColor:sel?c:'#E8E0D0', background:sel?c:'#fff', color:sel?'#fff':c }}>
+                  <Icon name={PREMIX_ICONS[p]} size={13} color={sel?'#fff':c} />
+                  {p}
+                  {sel && <L.X size={11} color="#fff" />}
+                </button>; })}
+            </div>
+            {manualPremix && <p className="text-[10px] text-stone-400 mt-1">Manual override — full dose {CATALOGUE[manualPremix].max_dose_ml} mL</p>}
+
+            {Object.keys(nutrients).length>0 && (
+              <button onClick={()=>setShowNutrition(true)} className="mt-2 px-5 py-2 rounded-full text-sm font-medium border border-sage-300 text-sage-700 flex items-center justify-center gap-1.5 active:scale-95 transition-all">
+                <L.Leaf size={15} /> Nutrition Facts
+              </button>
+            )}
+          </div>
+
+          {/* ── BOTTOM: premix cards — 5-column, fixed height so content looks dense ── */}
+          <div style={{ flex:1, display:'flex', flexDirection:'column', borderTop:'1px solid #E8E0D0', overflow:'hidden', padding:'14px 16px 20px' }}>
+              {entries.length===0 ? (
+                <p className="text-center text-stone-400 text-sm py-6">No premixes for this cup size. Try M or L.</p>
+              ) : (
+                <div style={{ display:'grid', gridTemplateColumns:'repeat(5,1fr)', gap:10, flex:1 }}>
+                  {entries.map(([premix,info]) => {
+                    const ingrs = CATALOGUE[premix].ingredients.map(i => DISPLAY_NAMES[i.nutrient] || i.nutrient);
+                    return (
+                    <div key={premix} className="bg-white rounded-2xl border shadow-sm flex flex-col items-center text-center" style={{ borderColor:PREMIX_COLORS[premix]+'44', padding:'14px 10px', justifyContent:'space-evenly' }}>
+                      <div className="rounded-2xl flex items-center justify-center" style={{ width:52,height:52, background:PREMIX_COLORS[premix]+'20', flexShrink:0 }}>
+                        <Icon name={PREMIX_ICONS[premix]} size={26} color={PREMIX_COLORS[premix]} />
+                      </div>
+                      <p style={{ fontSize:11, fontWeight:800, letterSpacing:'.08em', color:'#1c1917', textTransform:'uppercase' }}>{premix}</p>
+                      <div style={{ flexShrink:0 }}>
+                        <p style={{ fontSize:34, fontWeight:800, lineHeight:1, color:PREMIX_COLORS[premix] }}>{info.ml.toFixed(1)}</p>
+                        <p style={{ fontSize:12, fontWeight:500, color:'#a8a29e', marginTop:1 }}>mL</p>
+                      </div>
+                      <div style={{ width:'100%', display:'flex', flexDirection:'column', gap:6 }}>
+                        {ingrs.map(ing => (
+                          <div key={ing} style={{ borderRadius:10, padding:'10px 6px', background:PREMIX_COLORS[premix]+'18', color:PREMIX_COLORS[premix], fontSize:13, fontWeight:600, lineHeight:1.2 }}>{ing.split('(')[0].trim()}</div>
+                        ))}
+                      </div>
+                    </div>
+                  )})}
+                  {blocked.map(([premix,info]) => {
+                    const ingrs = CATALOGUE[premix].ingredients.map(i => DISPLAY_NAMES[i.nutrient] || i.nutrient);
+                    return (
+                    <div key={premix} className="rounded-2xl border border-sand flex flex-col items-center text-center" style={{ background:'#F5F0E8', opacity:.35, padding:'14px 10px', justifyContent:'space-evenly' }}>
+                      <div className="rounded-2xl bg-sand flex items-center justify-center" style={{ width:52,height:52, flexShrink:0 }}>
+                        <Icon name={PREMIX_ICONS[premix]} size={26} color="#a8a29e" />
+                      </div>
+                      <p style={{ fontSize:11, fontWeight:800, letterSpacing:'.08em', color:'#78716c', textTransform:'uppercase' }}>{premix}</p>
+                      <div style={{ flexShrink:0 }}>
+                        <p style={{ fontSize:34, fontWeight:800, lineHeight:1, color:'#d1d5db' }}>—</p>
+                        <p style={{ fontSize:12, fontWeight:500, color:'#a8a29e', marginTop:1 }}>mL</p>
+                      </div>
+                      <div style={{ width:'100%', display:'flex', flexDirection:'column', gap:6 }}>
+                        {ingrs.map(ing => (
+                          <div key={ing} style={{ borderRadius:10, padding:'10px 6px', background:'#e5e7eb', color:'#9ca3af', fontSize:13, fontWeight:600, lineHeight:1.2 }}>{ing.split('(')[0].trim()}</div>
+                        ))}
+                      </div>
+                    </div>
+                  )})}
+
+                </div>
+              )}
+          </div>
+
+          {showNutrition && <NutritionFactsModal nutrients={nutrients} recipe={recommendation} onClose={()=>setShowNutrition(false)} />}
+          {showDispense && <DispenseModal recipe={recommendation} autostart onClose={()=>setShowDispense(false)} onComplete={()=>{ setShowDispense(false); onLogout(); }} />}
+          {showFeeling && <FeelingModal current={feeling} onSelect={setFeeling} onClose={()=>setShowFeeling(false)} />}
+        </div>
+      );
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════════
+       OPERATOR CONSOLE  — per-pump test, calibration, purge (Web Serial)
+       ═══════════════════════════════════════════════════════════════════════════ */
+    function OperatorConsole({ onExit }) {
+      const [tab, setTab] = useState('test');
+      const [connected, setConnected] = useState(boxer.connected);
+      const [error, setError] = useState('');
+      const toggleConn = async () => {
+        if (boxer.connected) { await boxer.disconnect(); setConnected(false); return; }
+        try { setError(''); await boxer.connect(); setConnected(true); } catch(e){ if(e.name!=='NotFoundError') setError(e.message); }
+      };
+
+      const tabs = [ {id:'test',label:'Pump Test',icon:'Play'}, {id:'calibrate',label:'Calibrate',icon:'Settings'}, {id:'purge',label:'Purge',icon:'Droplets'} ];
+
+      return (
+        <div className="flex flex-col flex-1 min-h-dvh screen-enter" style={{ background:'#FAFAF8', overflowY:'auto' }}>
+          <div className="px-7 pt-14 pb-5 flex items-center gap-4" style={{ background:'linear-gradient(160deg,#1c1917,#292524)' }}>
+            <button onClick={onExit} className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center text-white/80 hover:bg-white/20 transition-colors"><L.ChevronLeft size={26} /></button>
+            <div><p className="text-xs font-bold uppercase tracking-widest" style={{color:'#E08462'}}>Service Mode</p><h2 className="font-serif text-2xl text-white leading-none mt-1">Operator Console</h2></div>
+            <div className="ml-auto text-right"><p className="text-xs text-white/50">Boxer 9QX</p><p className="text-xs text-white/50">5-pump · TMC2209</p></div>
+          </div>
+
+          <div className="px-7 pt-5"><ConnectBar connected={connected} onToggle={toggleConn} error={error} /></div>
+
+          <div className="flex border-b-2 border-sand mx-7">
+            {tabs.map(t => <button key={t.id} onClick={()=>setTab(t.id)} className="flex-1 py-4 flex items-center justify-center gap-2 text-base font-bold transition-colors" style={{ color: tab===t.id?'#1c1917':'#9ca3af', borderBottom:'3px solid '+(tab===t.id?'#1c1917':'transparent'), marginBottom:-2 }}><Icon name={t.icon} size={18} /> {t.label}</button>)}
+          </div>
+
+          <div className="px-7 py-6 flex-1">
+            {tab==='test' && <PumpTestTab connected={connected} />}
+            {tab==='calibrate' && <CalibrateTab connected={connected} />}
+            {tab==='purge' && <PurgeTab connected={connected} />}
+          </div>
+        </div>
+      );
+    }
+
+    function PumpSelector({ value, onChange }) {
+      return (
+        <div className="grid grid-cols-5 gap-2.5 mb-4">
+          {PUMP_ORDER.map(name => { const sel = value===PUMP_MAP[name]; const c=PREMIX_COLORS[name];
+            return <button key={name} onClick={()=>onChange(PUMP_MAP[name])} className="py-4 rounded-2xl border-2 flex flex-col items-center gap-1 transition-all active:scale-95" style={{ borderColor: sel?c:'#e7e5e4', background: sel?c+'15':'#fff', color: sel?c:'#78716c' }}>
+              <span className="text-sm font-bold">{name}</span><span className="text-xs opacity-60">p{PUMP_MAP[name]}</span></button>; })}
+        </div>
+      );
+    }
+
+    /* ── Individual pump test ── */
+    function PumpTestTab({ connected }) {
+      const [pump, setPump] = useState(0);
+      const [ml, setMl] = useState(1.0);
+      const [phase, setPhase] = useState('idle');     // idle|running|done|error
+      const [error, setError] = useState('');
+      const name = PUMP_INV[pump];
+
+      const dose = async () => {
+        if (!boxer.connected) { setError('Connect the machine first.'); return; }
+        setPhase('running'); setError(''); boxer.done.delete(pump);
+        try { await boxer.doseSync(pump, Math.max(100, Math.round(ml*1000))); setPhase('done'); }
+        catch(e){ setError(e.message); setPhase('error'); }
+      };
+      return (
+        <div>
+          <p className="text-[11px] font-bold text-stone-600 uppercase tracking-widest mb-2">Select pump to test</p>
+          <PumpSelector value={pump} onChange={(p)=>{ setPump(p); setPhase('idle'); setError(''); }} />
+          <div className="bg-white rounded-2xl border border-sand p-5 mb-4">
+            <p className="text-base font-semibold text-stone-800 mb-1">{name} <span className="text-sm text-stone-400 font-normal">· pump {pump}</span></p>
+            <p className="text-sm text-stone-500 mb-4">{CATALOGUE[name].description}</p>
+            <p className="text-xs font-bold text-stone-500 uppercase tracking-widest mb-3">Test volume</p>
+            <div className="flex items-center gap-4">
+              <button onClick={()=>setMl(m=>Math.max(0.5, Math.round((m-0.5)*10)/10))} className="w-16 h-16 rounded-2xl border-2 border-sand text-3xl font-bold text-stone-600 hover:border-terracotta-300 active:scale-95">−</button>
+              <div className="flex-1 text-center"><span className="text-5xl font-extrabold text-stone-800">{ml.toFixed(1)}</span><span className="text-lg text-stone-500 ml-1.5">mL</span><p className="text-sm text-stone-400 mt-1">{(ml*1000).toFixed(0)} µL</p></div>
+              <button onClick={()=>setMl(m=>Math.min(30, Math.round((m+0.5)*10)/10))} className="w-16 h-16 rounded-2xl border-2 border-sand text-3xl font-bold text-stone-600 hover:border-terracotta-300 active:scale-95">+</button>
+            </div>
+          </div>
+          {error && <div style={{ background:'#fef2f2',border:'1px solid #fecaca',borderRadius:12,padding:'11px 14px',fontSize:14,color:'#7f1d1d',marginBottom:12 }}>{error}</div>}
+          {phase==='running' ? (
+            <div className="flex items-center gap-3 p-4 rounded-2xl bg-oat mb-2"><Spinner color={PREMIX_COLORS[name]} /><span className="text-base text-stone-700">Dosing {ml.toFixed(1)} mL on {name}…</span></div>
+          ) : phase==='done' ? (
+            <div className="flex items-center gap-3 p-4 rounded-2xl" style={{ background:'#f0fdf4',border:'1px solid #bbf7d0' }}><L.Check size={22} color="#16a34a" /><span className="text-base text-green-700 font-medium">Dose complete — {ml.toFixed(1)} mL through pump {pump}.</span></div>
+          ) : (
+            <button onClick={dose} disabled={!connected} className="kiosk-tap w-full py-5 rounded-2xl text-lg font-bold text-white active:scale-95 transition-all flex items-center justify-center gap-2" style={{ background: connected?PREMIX_COLORS[name]:'#e7e5e4', color: connected?'#fff':'#a8a29e' }}><Icon name="Play" size={22} /> Run pump test</button>
+          )}
+          {phase==='done' && <button onClick={()=>setPhase('idle')} className="w-full py-3 mt-3 rounded-2xl text-base font-semibold border border-sand text-stone-600">Test again</button>}
+        </div>
+      );
+    }
+
+    /* ── Per-pump calibration (dose-and-weigh K + manual K) ── */
+    function CalibrateTab({ connected }) {
+      const [pump, setPump] = useState(0);
+      const [calUl, setCalUl] = useState(5000);
+      const [phase, setPhase] = useState('idle');   // idle|dosing|waiting|applying|done|error
+      const [measUl, setMeas] = useState('');
+      const [manualK, setManualK] = useState('');
+      const [result, setResult] = useState(null);
+      const [error, setError] = useState('');
+      const name = PUMP_INV[pump];
+
+      const guard = () => { if (!boxer.connected) { setError('Connect the machine first.'); return false; } setError(''); return true; };
+      const doseStep = async () => { if (!guard()) return; setPhase('dosing'); boxer.done.delete(pump);
+        try { await boxer.doseSync(pump, calUl); setPhase('waiting'); } catch(e){ setError(e.message); setPhase('error'); } };
+      const applyK = async () => { const m=parseFloat(measUl); if(!m||m<=0){ setError('Enter a valid measured volume'); return; } if(!guard()) return;
+        setPhase('applying');
+        try { const kOld=await boxer.getK(pump); const kNew=Math.round(kOld*m/calUl*100)/100; const kMax=K_MAX[name];
+          if (kNew<10||kNew>kMax) throw new Error(`Computed K=${kNew.toFixed(2)} out of range [10, ${kMax}]`);
+          await boxer.setK(pump, kNew); setResult({ premix:name, pump, kOld, kNew }); setPhase('done');
+        } catch(e){ setError(e.message); setPhase('error'); } };
+      const writeManual = async () => { const k=parseFloat(manualK); if(!k||k<=0){ setError('Enter a valid K'); return; } if(!guard()) return;
+        const kMax=K_MAX[name]; if(k<10||k>kMax){ setError(`K must be within [10, ${kMax}]`); return; }
+        setPhase('applying');
+        try { const kOld=await boxer.getK(pump); await boxer.setK(pump,k); setResult({ premix:name, pump, kOld, kNew:k }); setPhase('done'); }
+        catch(e){ setError(e.message); setPhase('error'); } };
+      const reset = () => { setPhase('idle'); setResult(null); setMeas(''); setManualK(''); setError(''); };
+
+      return (
+        <div>
+          <p className="text-[11px] font-bold text-stone-600 uppercase tracking-widest mb-2">Pump to calibrate</p>
+          <PumpSelector value={pump} onChange={(p)=>{ setPump(p); reset(); }} />
+          <div className="text-xs text-stone-500 mb-4">Calibrated K: <strong>{K_DEFAULT[name]} µL/rev</strong> · Max {K_MAX[name]} · Pump {pump}</div>
+
+          {error && <div style={{ background:'#fef2f2',border:'1px solid #fecaca',borderRadius:10,padding:'8px 11px',fontSize:12,color:'#7f1d1d',marginBottom:10 }}>{error}</div>}
+
+          {phase==='idle' && (<>
+            <p className="text-[11px] font-bold text-stone-500 uppercase tracking-widest mb-1.5">Calibration dose (µL)</p>
+            <input type="number" value={calUl} min="1000" max="20000" step="500" onChange={e=>setCalUl(parseInt(e.target.value)||5000)} className="w-full px-3 py-2.5 rounded-xl border-[1.5px] border-sand text-sm text-stone-900" />
+            <p className="text-xs text-stone-500 mt-1 mb-3">= {(calUl/1000).toFixed(1)} mL · place a tared container on the scale, then dose.</p>
+            <button onClick={doseStep} disabled={!connected} className="w-full py-3 rounded-2xl font-bold text-white flex items-center justify-center gap-2 active:scale-95" style={{ background: connected?'#D4603A':'#e7e5e4', color:connected?'#fff':'#a8a29e' }}>Step 1 · Dose {(calUl/1000).toFixed(1)} mL on {name}</button>
+          </>)}
+
+          {phase==='dosing' && <div className="flex items-center gap-3 p-3 rounded-xl bg-oat"><Spinner color={PREMIX_COLORS[name]} /><span className="text-sm text-stone-700">Dosing {(calUl/1000).toFixed(1)} mL on {name}…</span></div>}
+
+          {phase==='waiting' && (<>
+            <div className="rounded-xl px-3 py-2.5 mb-3 text-xs" style={{ background:'#f0fdf4', border:'1px solid #bbf7d0', color:'#15803d' }}>Dose complete — weigh the dispensed liquid (1 mg ≈ 1 µL).</div>
+            <p className="text-[11px] font-bold text-stone-500 uppercase tracking-widest mb-1.5">Step 2 · Measured volume (µL)</p>
+            <input type="text" inputMode="numeric" value={measUl} onChange={e=>setMeas(e.target.value.replace(/[^0-9.]/g,''))} placeholder="e.g. 4850" className="w-full px-3 py-2.5 rounded-xl border-[1.5px] border-sand text-sm text-stone-900 mb-2" />
+            <p className="text-xs text-stone-500 mb-3">K_new = {K_DEFAULT[name]} × ({measUl||'?'} / {calUl}) = <strong>{measUl?(K_DEFAULT[name]*parseFloat(measUl)/calUl).toFixed(2):'?'}</strong> µL/rev</p>
+            <button onClick={applyK} disabled={!measUl} className="w-full py-3 rounded-2xl font-bold text-white active:scale-95" style={{ background: measUl?'#16a34a':'#e7e5e4', color:measUl?'#fff':'#a8a29e' }}>Apply K to EEPROM</button>
+          </>)}
+
+          {phase==='applying' && <div className="flex items-center gap-3 p-3 rounded-xl bg-oat"><Spinner color="#16a34a" /><span className="text-sm text-stone-700">Writing K to EEPROM…</span></div>}
+
+          {phase==='done' && result && (
+            <div className="rounded-xl p-4" style={{ background:'#f0fdf4', border:'1px solid #bbf7d0' }}>
+              <p className="font-bold text-green-700 text-sm mb-2">Calibration applied</p>
+              <div className="text-xs text-green-800 leading-relaxed"><div>Pump: <strong>{result.premix}</strong> (p{result.pump})</div><div>Old K: <strong>{result.kOld.toFixed(2)}</strong> µL/rev</div><div>New K: <strong style={{ color:'#15803d', fontSize:14 }}>{result.kNew.toFixed(2)}</strong> µL/rev — saved</div></div>
+              <button onClick={reset} className="mt-3 px-5 py-2 rounded-xl bg-stone-900 text-white text-sm font-semibold">Calibrate another</button>
+            </div>
+          )}
+
+          {(phase==='idle'||phase==='error') && (
+            <div className="mt-5 pt-4 border-t border-sand">
+              <p className="text-[11px] font-bold text-stone-500 uppercase tracking-widest mb-2">Manual K override</p>
+              <div className="flex gap-2">
+                <input type="number" value={manualK} onChange={e=>setManualK(e.target.value)} placeholder={String(K_DEFAULT[name])} min="10" max={K_MAX[name]} step="0.01" className="flex-1 px-3 py-2.5 rounded-xl border-[1.5px] border-sand text-sm text-stone-900" />
+                <button onClick={writeManual} disabled={!connected||!manualK} className="px-4 rounded-xl font-bold text-sm whitespace-nowrap" style={{ background:(!connected||!manualK)?'#e7e5e4':'#1c1917', color:(!connected||!manualK)?'#a8a29e':'#fff' }}>Write</button>
+              </div>
+              <p className="text-[10px] text-stone-400 mt-1">Range 10 – {K_MAX[name]} µL/rev</p>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    /* ── Purge ── */
+    function PurgeTab({ connected }) {
+      const [sel, setSel] = useState({});
+      const [phase, setPhase] = useState('idle');   // idle|running|done|error
+      const [done, setDone] = useState([]); const [error, setError] = useState('');
+      const selected = Object.entries(sel).filter(([,v])=>v).map(([k])=>parseInt(k));
+
+      const purge = async () => {
+        if (!boxer.connected) { setError('Connect the machine first.'); return; }
+        if (!selected.length) return;
+        setPhase('running'); setDone([]); setError('');
+        try {
+          // Clear completion flags and start ALL pumps in parallel
+          selected.forEach(pump => boxer.done.delete(pump));
+          for (const pump of selected) { await boxer.startDose(pump, 10000); }
+          // Collect completions concurrently
+          const t0 = Date.now();
+          while (selected.some(p => !boxer.done.has(p)) && Date.now()-t0 < 360000) {
+            await new Promise(r => setTimeout(r, 150));
+            selected.forEach(p => { if (boxer.done.has(p)) setDone(d => d.includes(p) ? d : [...d, p]); });
+          }
+          if (selected.some(p => !boxer.done.has(p))) throw new Error('Some pumps timed out');
+          setPhase('done');
+        } catch(e){ setError(e.message); setPhase('error'); }
+      };
+      return (
+        <div>
+          {error && <div style={{ background:'#fef2f2',border:'1px solid #fecaca',borderRadius:10,padding:'8px 11px',fontSize:12,color:'#7f1d1d',marginBottom:10 }}>{error}</div>}
+          {phase==='running' || phase==='done' ? (
+            <div>
+              {PUMP_ORDER.filter(n=>sel[PUMP_MAP[n]]).map(name => { const isDone=done.includes(PUMP_MAP[name]);
+                return <div key={name} className="flex items-center gap-3 py-2.5 border-b border-sand"><div className="w-6 h-6 rounded-full flex items-center justify-center" style={{ background:isDone?'#dcfce7':'#f5f0e8' }}>{isDone?<L.Check size={13} color="#16a34a" />:<Spinner color={PREMIX_COLORS[name]} />}</div><span className="flex-1 text-sm font-semibold">{name} · pump {PUMP_MAP[name]}</span><span className="text-xs font-semibold" style={{ color:isDone?'#16a34a':'#78716c' }}>{isDone?'Done':'Purging…'}</span></div>; })}
+              {phase==='done' && <button onClick={()=>{ setPhase('idle'); setDone([]); setSel({}); }} className="w-full mt-4 py-3 rounded-2xl bg-stone-900 text-white font-semibold">Done</button>}
+            </div>
+          ) : (
+            <div>
+              <p className="text-[11px] font-bold text-stone-500 uppercase tracking-widest mb-2">Select pumps to purge · 10 mL each · all start together</p>
+              {PUMP_ORDER.map(name => { const idx=PUMP_MAP[name];
+                return <label key={name} className="flex items-center gap-3 py-2.5 border-b border-sand cursor-pointer"><input type="checkbox" checked={!!sel[idx]} onChange={e=>setSel(p=>({ ...p, [idx]:e.target.checked }))} style={{ width:18,height:18,accentColor:PREMIX_COLORS[name] }} /><div className="w-2.5 h-2.5 rounded-full" style={{ background:PREMIX_COLORS[name] }} /><span className="flex-1 text-sm font-semibold">{name}</span><span className="text-xs text-stone-500">pump {idx}</span></label>; })}
+              <div className="mt-3 mb-3 px-3 py-2 rounded-xl text-[11px]" style={{ background:'#fef3c7', color:'#92400e' }}>Uses a step-accurate 10 000 µL dose per pump — more precise than a timed purge.</div>
+              <button onClick={purge} disabled={!connected||!selected.length} className="w-full py-3.5 rounded-2xl font-bold text-white flex items-center justify-center gap-2 active:scale-95" style={{ background:(!connected||!selected.length)?'#e7e5e4':'#1e40af', color:(!connected||!selected.length)?'#a8a29e':'#fff' }}><L.Droplets size={18} /> Purge {selected.length||''} {selected.length?('pump'+(selected.length>1?'s':'')):''}</button>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════════════
+       APP
+       ═══════════════════════════════════════════════════════════════════════════ */
+    function App() {
+      const [screen, setScreen] = useState('login');   // login | scan | result | operator
+      const [profile, setProfile] = useState(null);
+      const [pinOpen, setPinOpen] = useState(false);
+      const [newProfileOpen, setNewProfileOpen] = useState(false);
+
+      // ?demo=<persona-id> jumps straight to a persona's result screen (kiosk preview / demo mode)
+      useEffect(() => {
+        const id = new URLSearchParams(location.search).get('demo');
+        if (!id) return;
+        const p = DEMO_PROFILES.find(x => x.id === id.toLowerCase());
+        if (p) { setProfile({ ...p.json, name:p.json.user.name, _persona:p }); setScreen('result'); }
+      }, []);
+
+      return (
+        <div className="flex flex-col flex-1 relative" style={{ fontFamily:"'DM Sans',system-ui,sans-serif" }}>
+          {screen==='login' && <LoginScreen
+            onSignIn={(p)=>{ setProfile(p); setScreen('result'); }}
+            onScan={()=>setScreen('scan')}
+            onNewProfile={()=>setNewProfileOpen(true)}
+            onOperator={()=>setPinOpen(true)} />}
+          {screen==='scan' && <ScanScreen onProfile={(p)=>{ setProfile(p); setScreen('result'); }} onBack={()=>setScreen('login')} />}
+          {screen==='result' && profile && <ResultScreen profile={profile} onLogout={()=>{ setProfile(null); setScreen('login'); }} onOperator={()=>setPinOpen(true)} />}
+          {screen==='operator' && <OperatorConsole onExit={()=>setScreen(profile?'result':'login')} />}
+          {pinOpen && <PinModal onClose={()=>setPinOpen(false)} onUnlock={()=>{ setPinOpen(false); setScreen('operator'); }} />}
+          {newProfileOpen && <NewProfileModal onClose={()=>setNewProfileOpen(false)} />}
+        </div>
+      );
+    }
+
+    class ErrorBoundary extends React.Component {
+      constructor(p){ super(p); this.state={hasError:false,message:''}; }
+      static getDerivedStateFromError(e){ return {hasError:true,message:e?.message||String(e)}; }
+      render(){ if(this.state.hasError) return <div style={{padding:'40px 24px',textAlign:'center',color:'#78716C'}}><div style={{fontSize:40,marginBottom:16}}>☕</div><h2 style={{fontFamily:'Georgia,serif',fontSize:24,color:'#1c1917',marginBottom:8}}>Something went wrong</h2><p style={{fontSize:13}}>{this.state.message}</p><button onClick={()=>this.setState({hasError:false})} style={{marginTop:12,padding:'10px 24px',borderRadius:12,background:'#D4603A',color:'#fff',border:'none',fontWeight:600,cursor:'pointer'}}>Try again</button></div>; return this.props.children; }
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<ErrorBoundary><App /></ErrorBoundary>);
+  </script>
+</body>
+</html>
